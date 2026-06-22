@@ -1,0 +1,3273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VexLingo — Learn with Vex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0B0718;
+      --surface:   #130D2A;
+      --purple:    #7C3AED;
+      --glow:      #A855F7;
+      --teal:      #2DD4BF;
+      --white:     #F0EEFF;
+      --muted:     #8B7FA8;
+      --error:     #F87171;
+      --card-bg:   rgba(19, 13, 42, 0.85);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── Stars ─────────────────────────────────────── */
+    .stars-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      overflow: hidden;
+    }
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: white;
+      animation: twinkle var(--d, 3s) ease-in-out infinite var(--delay, 0s);
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: var(--lo, .15); transform: scale(1); }
+      50%       { opacity: var(--hi, .9);  transform: scale(1.3); }
+    }
+
+    /* ── Nebula blobs ───────────────────────────────── */
+    .nebula {
+      position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0;
+    }
+    .nebula-1 { width: 500px; height: 500px; background: rgba(124,58,237,.18); top: -120px; right: -100px; animation: drift 12s ease-in-out infinite alternate; }
+    .nebula-2 { width: 400px; height: 400px; background: rgba(45,212,191,.10); bottom: -100px; left: -80px;  animation: drift 15s ease-in-out infinite alternate-reverse; }
+    @keyframes fall-star {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+    }
+    @keyframes badge-pop {
+      0%   { transform: scale(0) rotate(-15deg); opacity: 0; }
+      70%  { transform: scale(1.2) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* ── Layout ─────────────────────────────────────── */
+    .page {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 80px;
+    }
+
+    /* ── Vex Mascot ─────────────────────────────────── */
+    .mascot-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .mascot-scene {
+      width: 280px; height: 300px;
+      animation: float 4s ease-in-out infinite;
+      display: block;
+      margin: 0 auto;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-12px); }
+    }
+    @keyframes orbit-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes blink {
+      0%,94%,100% { transform: scaleY(0); }
+      96%,98%     { transform: scaleY(1); }
+    }
+
+    .mascot-label {
+      font-family: 'Orbitron', monospace;
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .mascot-sub {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      max-width: 220px;
+      line-height: 1.6;
+      margin-top: -8px;
+    }
+
+    /* ── Vex Speech Bubble ── */
+    .vex-bubble-wrap {
+      position: relative;
+      width: 280px;
+      margin: 0 auto;
+    }
+    .vex-bubble {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: white;
+      color: #1a1a2e;
+      border-radius: 16px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      min-width: 180px;
+      max-width: 240px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 10;
+      line-height: 1.5;
+    }
+    .vex-bubble.show { opacity: 1; }
+    .vex-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: white;
+    }
+    .vex-bubble-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 14px;
+      background: #7C3AED;
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: blink-cursor 0.7s step-end infinite;
+    }
+    @keyframes blink-cursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Vex mouth talking animation */
+    @keyframes mouth-talk {
+      0%, 100% { d: path("M133 158 Q137 163 140 160 Q143 163 147 158"); }
+      30%      { d: path("M134 159 Q137 166 140 163 Q143 166 146 159"); }
+      60%      { d: path("M133 158 Q137 162 140 159 Q143 162 147 158"); }
+    }
+    .vex-talking #vex-mouth {
+      animation: mouth-talk 0.22s ease-in-out infinite;
+    }
+    .vex-talking #vex-mouth-open {
+      rx: 5; ry: 4;
+      opacity: 0.9;
+      transition: rx 0.1s, ry 0.1s, opacity 0.1s;
+    }
+
+    /* Tail wag speed boost when speaking */
+    .vex-talking #vex-tail animateTransform {
+      dur: 0.6s;
+    }
+
+    /* ── Auth Card ──────────────────────────────────── */
+    .auth-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(124,58,237,.3);
+      border-radius: 24px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 400px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 0 60px rgba(124,58,237,.15), 0 20px 60px rgba(0,0,0,.4);
+      position: relative;
+    }
+    .auth-card.has-nav {
+      padding-bottom: 24px;
+      max-height: calc(100vh - 48px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .has-nav-scroll {
+      overflow-y: auto;
+      flex: 1;
+      padding-right: 4px;
+      margin-right: -4px;
+    }
+    .has-nav-scroll::-webkit-scrollbar { width: 4px; }
+    .has-nav-scroll::-webkit-scrollbar-thumb { background: rgba(124,58,237,.3); border-radius: 4px; }
+
+    .logo-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 28px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--purple), var(--glow));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text {
+      font-family: 'Orbitron', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--white), var(--glow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .card-title   { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+    .card-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: rgba(255,255,255,.05);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      border: none; outline: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      border-radius: 7px;
+      transition: all .2s;
+    }
+    .tab-btn.active {
+      background: var(--purple);
+      color: var(--white);
+      box-shadow: 0 2px 12px rgba(124,58,237,.4);
+    }
+
+    /* Form */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; letter-spacing: .5px; }
+    .input-wrap { position: relative; }
+    .input-wrap svg {
+      position: absolute;
+      left: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); width: 16px; height: 16px;
+    }
+    input[type="email"], input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 12px 14px 12px 42px;
+      background: rgba(255,255,255,.06);
+      border: 1.5px solid rgba(124,58,237,.25);
+      border-radius: 10px;
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input::placeholder { color: var(--muted); }
+    input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(124,58,237,.2);
+    }
+
+    /* Password toggle */
+    .pw-toggle {
+      position: absolute;
+      right: 14px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); padding: 0; display: flex;
+      transition: color .2s;
+    }
+    .pw-toggle:hover { color: var(--white); }
+
+    .forgot { font-size: 12px; color: var(--glow); text-decoration: none; float: right; margin-top: -10px; margin-bottom: 20px; display: block; }
+    .forgot:hover { text-decoration: underline; }
+
+    /* Primary btn */
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--purple), var(--glow));
+      border: none; border-radius: 12px;
+      color: white; font-family: 'Inter', sans-serif;
+      font-size: 15px; font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(124,58,237,.4);
+      transition: opacity .2s, transform .1s, box-shadow .2s;
+      position: relative; overflow: hidden;
+    }
+    .btn-primary:hover  { opacity: .9; box-shadow: 0 6px 28px rgba(124,58,237,.55); }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Loader inside button */
+    .btn-loader {
+      display: none;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin-btn .7s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin-btn { to { transform: rotate(360deg); } }
+    .loading .btn-text { display: none; }
+    .loading .btn-loader { display: block; }
+
+    /* ── PRO ── */
+    .pro-badge-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #1a1a2e; font-size: 11px; font-weight: 800;
+      padding: 3px 9px; border-radius: 20px; letter-spacing: .5px;
+      box-shadow: 0 2px 10px rgba(251,191,36,.4);
+    }
+    .pro-banner-ad {
+      width: 100%; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;
+      background: rgba(255,255,255,.04); border: 1px dashed rgba(139,127,168,.4);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .pro-banner-ad .ad-tag {
+      font-size: 9px; font-weight: 700; color: #8B7FA8; letter-spacing: 1px;
+      background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 4px; flex-shrink: 0;
+    }
+    .pro-banner-ad .ad-copy { font-size: 12px; color: #8B7FA8; flex: 1; }
+    .pro-banner-ad .ad-cta {
+      font-size: 11px; font-weight: 700; color: #2DD4BF; cursor: pointer; flex-shrink: 0;
+      background: none; border: none;
+    }
+    .pro-cta-row {
+      width: 100%; padding: 11px; border-radius: 12px; margin-bottom: 12px;
+      background: linear-gradient(135deg, rgba(251,191,36,.15), rgba(245,158,11,.08));
+      border: 1.5px solid rgba(251,191,36,.4);
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+      transition: all .2s;
+    }
+    .pro-cta-row:hover { border-color: rgba(251,191,36,.7); }
+    .pro-cta-row .pro-cta-icon { font-size: 22px; flex-shrink: 0; }
+    .pro-cta-row .pro-cta-text { flex: 1; }
+    .pro-cta-row .pro-cta-title { font-size: 13px; font-weight: 700; color: #fbbf24; }
+    .pro-cta-row .pro-cta-sub { font-size: 11px; color: #8B7FA8; margin-top: 1px; }
+    .pro-cta-row .pro-cta-arrow { color: #fbbf24; font-size: 18px; flex-shrink: 0; }
+
+    /* ── Bottom Nav ── */
+    .bottom-nav-spacer { display: none; }
+    .bottom-nav {
+      position: fixed; left: 50%; bottom: 0;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 400px;
+      display: flex; justify-content: center;
+      gap: 6px;
+      padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: rgba(11,7,24,.92);
+      border-top: 1px solid rgba(124,58,237,.25);
+      border-radius: 0;
+      backdrop-filter: blur(16px);
+      z-index: 50;
+    }
+    .nav-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none; cursor: pointer;
+      padding: 7px 4px; border-radius: 12px;
+      color: var(--muted); font-family: 'Inter', sans-serif;
+      transition: all .15s;
+    }
+    .nav-btn .nav-icon { font-size: 19px; line-height: 1; }
+    .nav-btn .nav-label { font-size: 10px; font-weight: 600; letter-spacing: .2px; }
+    .nav-btn.active { color: var(--glow); background: rgba(124,58,237,.14); }
+
+    /* ── Settings list ── */
+    .settings-row {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 12px; border-radius: 14px; cursor: pointer;
+      background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06);
+      margin-bottom: 10px; transition: all .15s; text-align: left;
+    }
+    .settings-row:hover { background: rgba(124,58,237,.1); border-color: rgba(124,58,237,.35); }
+    .settings-row .settings-icon {
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+      background: rgba(124,58,237,.18);
+    }
+    .settings-row .settings-text { flex: 1; }
+    .settings-row .settings-title { font-size: 14px; font-weight: 600; color: var(--white); }
+    .settings-row .settings-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .settings-row .settings-arrow { color: var(--muted); font-size: 18px; flex-shrink: 0; }
+    .settings-row.admin .settings-icon { background: rgba(248,113,113,.18); }
+    .settings-row.admin .settings-title { color: #F87171; }
+
+    /* ── Profile screen ── */
+    .profile-avatar {
+      width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 14px;
+      background: linear-gradient(135deg, var(--purple), var(--glow));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; font-weight: 800; color: white;
+      box-shadow: 0 0 30px rgba(124,58,237,.4);
+    }
+    .profile-stat-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 18px 0;
+    }
+    .profile-stat {
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+      border-radius: 14px; padding: 14px; text-align: center;
+    }
+    .profile-stat .stat-num { font-size: 20px; font-weight: 800; color: var(--white); }
+    .profile-stat .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: .5px; }
+
+    /* ── Admin Panel ── */
+    .admin-banner {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(248,113,113,.1); border: 1.5px solid rgba(248,113,113,.35);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 18px;
+    }
+    .admin-banner .admin-icon { font-size: 20px; }
+    .admin-banner .admin-text { font-size: 12px; color: #F87171; font-weight: 600; line-height: 1.5; }
+    .admin-action-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07);
+      border-radius: 14px; padding: 14px;
+    }
+    .admin-action-row .admin-action-title { font-size: 14px; font-weight: 600; color: var(--white); }
+    .admin-action-row .admin-action-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .btn-admin {
+      padding: 9px 16px; border-radius: 10px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1a1a2e;
+      font-size: 12px; font-weight: 700; flex-shrink: 0; transition: opacity .2s;
+    }
+    .btn-admin:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-admin.is-on { background: rgba(45,212,191,.18); color: #2DD4BF; border: 1px solid rgba(45,212,191,.4); }
+    #admin-xp-input {
+      background: rgba(255,255,255,.06); border: 1.5px solid rgba(124,58,237,.25);
+      border-radius: 8px; color: var(--white); font-family: 'Inter', sans-serif; outline: none;
+    }
+    #admin-xp-input:focus { border-color: var(--purple); }
+
+    .pro-challenge-card {
+      background: rgba(255,255,255,.03); border: 1.5px solid rgba(255,255,255,.07);
+      border-radius: 14px; padding: 14px; margin-bottom: 10px; transition: all .25s;
+    }
+    .pro-challenge-card.done {
+      border-color: rgba(45,212,191,.5); background: rgba(45,212,191,.07);
+    }
+    .pro-challenge-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .pro-challenge-icon { font-size: 22px; flex-shrink: 0; }
+    .pro-challenge-name { font-size: 13px; font-weight: 700; color: #F0EEFF; flex: 1; }
+    .pro-challenge-check { font-size: 16px; flex-shrink: 0; }
+    .pro-challenge-track {
+      height: 7px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden;
+    }
+    .pro-challenge-fill {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, #7C3AED, #2DD4BF);
+      transition: width .4s ease;
+    }
+    .pro-challenge-card.done .pro-challenge-fill { background: linear-gradient(90deg, #2DD4BF, #5eead4); }
+    .pro-challenge-label { font-size: 10.5px; color: #8B7FA8; margin-top: 5px; }
+
+    /* Divider */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1;
+      height: 1px; background: rgba(255,255,255,.08);
+    }
+    .divider span { font-size: 12px; color: var(--muted); }
+
+    /* Google btn */
+    .btn-google {
+      width: 100%;
+      padding: 12px;
+      background: rgba(255,255,255,.06);
+      border: 1.5px solid rgba(255,255,255,.1);
+      border-radius: 12px;
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px; font-weight: 500;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: background .2s, border-color .2s;
+    }
+    .btn-google:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); }
+    .btn-google svg { width: 18px; height: 18px; }
+
+    /* Error / success messages */
+    .msg {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .msg.error   { background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.3); color: var(--error); display: block; }
+    .msg.success { background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.3); color: var(--teal); display: block; }
+
+    /* ── Quiz ───────────────────────────────────────── */
+    .quiz-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; font-size: 13px; color: var(--muted);
+      font-family: 'Orbitron', monospace; letter-spacing: 1px;
+    }
+    .quiz-progress-bar {
+      height: 6px; background: rgba(255,255,255,.08); border-radius: 3px;
+      overflow: hidden; margin-bottom: 24px;
+    }
+    .quiz-progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--purple), var(--teal));
+      border-radius: 3px; transition: width .3s ease;
+    }
+    .quiz-prompt-label { font-size: 12px; color: var(--muted); letter-spacing: .5px; margin-bottom: 6px; }
+    .quiz-prompt { font-size: 26px; font-weight: 700; margin-bottom: 24px; font-family: 'Orbitron', monospace; }
+    .quiz-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .quiz-option {
+      width: 100%; text-align: left; padding: 13px 16px;
+      background: rgba(255,255,255,.06); border: 1.5px solid rgba(124,58,237,.25);
+      border-radius: 10px; color: var(--white); font-family: 'Inter', sans-serif;
+      font-size: 14px; cursor: pointer; transition: all .15s;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--purple); background: rgba(124,58,237,.1); }
+    .quiz-option:disabled { cursor: not-allowed; }
+    .quiz-option.correct { border-color: var(--teal); background: rgba(45,212,191,.15); color: var(--teal); }
+    .quiz-option.wrong   { border-color: var(--error); background: rgba(248,113,113,.15); color: var(--error); }
+    .quiz-result { text-align: center; }
+    .quiz-result .big-score {
+      font-family: 'Orbitron', monospace; font-size: 48px; font-weight: 900;
+      background: linear-gradient(90deg, var(--white), var(--glow));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin: 14px 0;
+    }
+
+    /* ── XP Bar ─────────────────────────────────────── */
+    .xp-bar-wrap {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(124,58,237,.2);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .xp-bar-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 5px;
+    }
+    .xp-level-badge {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px; font-weight: 700;
+      color: #fde68a;
+      letter-spacing: 1px;
+    }
+    .xp-label { font-size: 11px; color: var(--muted); }
+    .xp-track {
+      height: 7px; background: rgba(255,255,255,.08);
+      border-radius: 4px; overflow: hidden;
+    }
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7C3AED, #fbbf24);
+      border-radius: 4px;
+      transition: width .5s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ── Daily Goal ──────────────────────────────────── */
+    .daily-goal-wrap {
+      background: rgba(45,212,191,.06);
+      border: 1px solid rgba(45,212,191,.25);
+      border-radius: 10px;
+      padding: 9px 13px;
+      margin-bottom: 10px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .daily-goal-icon { font-size: 20px; }
+    .daily-goal-info { flex: 1; }
+    .daily-goal-title { font-size: 11px; font-weight: 600; color: #2DD4BF; margin-bottom: 3px; letter-spacing: .5px; }
+    .daily-goal-track {
+      height: 6px; background: rgba(255,255,255,.07);
+      border-radius: 3px; overflow: hidden;
+    }
+    .daily-goal-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2DD4BF, #6ee7e7);
+      border-radius: 3px;
+      transition: width .4s ease;
+    }
+    .daily-goal-count { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* ── Review Mode ─────────────────────────────────── */
+    .review-btn {
+      width: 100%; padding: 11px; border-radius: 10px;
+      border: 1.5px solid rgba(251,146,60,.35);
+      background: rgba(251,146,60,.07);
+      color: #fb923c; font-family: 'Inter', sans-serif;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 8px;
+      transition: all .2s; margin-bottom: 12px;
+    }
+    .review-btn:hover { background: rgba(251,146,60,.15); border-color: rgba(251,146,60,.6); }
+    .review-badge {
+      background: #fb923c; color: #1a1a2e;
+      border-radius: 10px; font-size: 10px; font-weight: 700;
+      padding: 1px 7px;
+    }
+
+    /* ── Level Up Modal ──────────────────────────────── */
+    #levelup-modal {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.8); z-index: 1002;
+      align-items: center; justify-content: center; padding: 24px;
+    }
+    .levelup-inner {
+      background: #130D2A;
+      border: 2px solid #fbbf24;
+      border-radius: 24px; padding: 36px 28px;
+      max-width: 300px; width: 100%; text-align: center;
+      box-shadow: 0 0 60px rgba(251,191,36,.25);
+      animation: badge-pop .4s cubic-bezier(.175,.885,.32,1.275) both;
+    }
+
+    /* ── Responsive ─────────────────────────────────── */
+    @media (max-width: 800px) {
+      .page {
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0;
+        padding: 0;
+        min-height: 100vh;
+      }
+      .mascot-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 48px 0 24px;
+      }
+      .mascot-scene {
+        width: 220px;
+        height: 240px;
+        margin: 0 auto;
+        display: block;
+      }
+      .mascot-label, .mascot-sub { display: none; }
+      .auth-card {
+        padding: 28px 20px 40px;
+        border-radius: 28px 28px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        max-width: 100%;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="stars-layer" id="stars"></div>
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+
+<div class="page">
+
+  <!-- ── Mascot ── -->
+  <div class="mascot-wrap">
+    <div class="vex-bubble-wrap">
+      <div class="vex-bubble" id="vex-bubble"><span id="vex-bubble-text"></span><span class="vex-bubble-cursor" id="vex-cursor" style="display:none"></span></div>
+    <svg id="vex-mascot" class="mascot-scene" viewBox="0 0 280 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="planetGrad" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#6d28d9"/>
+          <stop offset="100%" stop-color="#2e1065"/>
+        </radialGradient>
+        <radialGradient id="helmetGrad" cx="38%" cy="32%" r="60%">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.45)"/>
+          <stop offset="100%" stop-color="rgba(124,58,237,0.15)"/>
+        </radialGradient>
+        <radialGradient id="suitGrad" cx="40%" cy="25%" r="70%">
+          <stop offset="0%" stop-color="#8b5cf6"/>
+          <stop offset="100%" stop-color="#4c1d95"/>
+        </radialGradient>
+        <radialGradient id="furGrad" cx="45%" cy="35%" r="60%">
+          <stop offset="0%" stop-color="#c4b5fd"/>
+          <stop offset="100%" stop-color="#7c3aed"/>
+        </radialGradient>
+        <radialGradient id="blushGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#f9a8d4" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="#f9a8d4" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="softglow">
+          <feGaussianBlur stdDeviation="6" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glowStrong">
+          <feGaussianBlur stdDeviation="5" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- ── Orbit ring ── -->
+      <g transform="translate(140,150)">
+        <animateTransform attributeName="transform" type="rotate"
+          from="0 0 0" to="360 0 0" dur="18s" repeatCount="indefinite"/>
+        <circle cx="0" cy="-115" r="6" fill="#2DD4BF" opacity="0.9">
+          <animate attributeName="opacity" values="0.5;1;0.5" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="0" cy="-115" r="10" fill="rgba(45,212,191,0.2)"/>
+      </g>
+      <circle cx="140" cy="35" r="115" fill="none" stroke="rgba(168,85,247,0.2)" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+      <!-- ── Planet ── -->
+      <ellipse cx="140" cy="265" rx="95" ry="32" fill="url(#planetGrad)" filter="url(#softglow)"/>
+      <ellipse cx="140" cy="261" rx="118" ry="15" fill="none" stroke="rgba(168,85,247,0.5)" stroke-width="3"/>
+      <ellipse cx="140" cy="261" rx="82" ry="11" fill="url(#planetGrad)"/>
+      <ellipse cx="100" cy="263" rx="11" ry="4" fill="rgba(0,0,0,0.2)"/>
+      <ellipse cx="168" cy="271" rx="7" ry="3" fill="rgba(0,0,0,0.18)"/>
+      <circle cx="186" cy="257" r="4.5" fill="rgba(0,0,0,0.15)"/>
+
+      <!-- ── SUIT BODY ── -->
+      <rect x="100" y="182" width="80" height="68" rx="26" fill="url(#suitGrad)"/>
+      <ellipse cx="140" cy="182" rx="32" ry="9" fill="#6d28d9" stroke="rgba(168,85,247,0.6)" stroke-width="2"/>
+      <!-- chest panel -->
+      <rect x="122" y="197" width="36" height="24" rx="6" fill="rgba(45,212,191,0.15)" stroke="#2dd4bf" stroke-width="1.5"/>
+      <circle cx="131" cy="206" r="3" fill="#2dd4bf" opacity="0.9" filter="url(#glow)"/>
+      <circle cx="140" cy="206" r="3" fill="#f9a8d4" opacity="0.9"/>
+      <circle cx="149" cy="206" r="3" fill="#fde68a" opacity="0.9"/>
+      <rect x="127" y="214" width="26" height="4" rx="2" fill="rgba(45,212,191,0.4)"/>
+
+      <!-- ── LEGS ── -->
+      <rect x="106" y="240" width="26" height="20" rx="13" fill="url(#suitGrad)"/>
+      <rect x="148" y="240" width="26" height="20" rx="13" fill="url(#suitGrad)"/>
+      <ellipse cx="119" cy="258" rx="16" ry="8" fill="#4c1d95"/>
+      <ellipse cx="161" cy="258" rx="16" ry="8" fill="#4c1d95"/>
+
+      <!-- ── LEFT ARM — dynamic, changes per expression ── -->
+      <g id="vex-arm-left">
+        <!-- default: relaxed down -->
+        <rect x="76" y="185" width="20" height="38" rx="10" fill="url(#suitGrad)" transform="rotate(-8,86,185)"/>
+        <ellipse cx="72" cy="220" rx="12" ry="10" fill="#c4b5fd" transform="rotate(-8,72,220)"/>
+        <ellipse cx="63" cy="215" rx="5" ry="3.5" fill="#c4b5fd" transform="rotate(-30,63,215)"/>
+      </g>
+
+      <!-- ── RIGHT ARM — dynamic ── -->
+      <g id="vex-arm-right">
+        <!-- default: holds star -->
+        <rect x="184" y="185" width="20" height="38" rx="10" fill="url(#suitGrad)" transform="rotate(8,194,185)"/>
+        <ellipse cx="208" cy="220" rx="12" ry="10" fill="#c4b5fd" transform="rotate(8,208,220)"/>
+        <ellipse cx="217" cy="215" rx="5" ry="3.5" fill="#c4b5fd" transform="rotate(30,217,215)"/>
+        <!-- star in hand -->
+        <g id="vex-star-hand" transform="translate(222,203) rotate(15)" filter="url(#glow)">
+          <polygon points="0,-9 2.6,-3.5 8.6,-2.8 4.3,1.4 5.3,7.3 0,4.5 -5.3,7.3 -4.3,1.4 -8.6,-2.8 -2.6,-3.5" fill="#fde68a" stroke="#fbbf24" stroke-width="0.5"/>
+        </g>
+      </g>
+
+      <!-- ── TAIL — fluid S-curve ── -->
+      <g id="vex-tail">
+        <path d="M153 244 C172 234 184 218 182 205 C180 193 168 192 162 200 C157 207 160 216 158 222"
+              stroke="#7c3aed" stroke-width="9" stroke-linecap="round" fill="none"/>
+        <!-- tail tip heart-shaped -->
+        <ellipse cx="157" cy="225" rx="8" ry="7" fill="#a78bfa"/>
+        <ellipse cx="153" cy="222" rx="5" ry="4.5" fill="#c4b5fd"/>
+        <ellipse cx="161" cy="222" rx="5" ry="4.5" fill="#c4b5fd"/>
+        <!-- tail tip glow when happy -->
+        <ellipse id="vex-tail-glow" cx="157" cy="224" rx="8" ry="7" fill="rgba(167,139,250,0)" filter="url(#glow)"/>
+      </g>
+
+      <!-- ── NECK RING ── -->
+      <rect x="119" y="168" width="42" height="15" rx="7.5" fill="#5b21b6" stroke="rgba(168,85,247,0.5)" stroke-width="1.5"/>
+
+      <!-- ── HELMET OUTER ── -->
+      <circle cx="140" cy="132" r="62" fill="#1e0a3c" stroke="rgba(168,85,247,0.7)" stroke-width="3" filter="url(#softglow)"/>
+      <circle cx="140" cy="132" r="56" fill="url(#helmetGrad)"/>
+      <!-- visor shine -->
+      <ellipse cx="120" cy="113" rx="17" ry="11" fill="rgba(255,255,255,0.18)" transform="rotate(-20,120,113)"/>
+      <ellipse cx="128" cy="106" rx="6" ry="3.5" fill="rgba(255,255,255,0.25)" transform="rotate(-20,128,106)"/>
+
+      <!-- ── CAT HEAD ── -->
+      <ellipse cx="140" cy="136" rx="38" ry="36" fill="url(#furGrad)"/>
+
+      <!-- ── EARS — pointier, more cat-like ── -->
+      <!-- left ear -->
+      <polygon points="106,102 92,68 124,86" fill="#6d28d9"/>
+      <polygon points="109,99 99,74 121,88" fill="#a78bfa"/>
+      <polygon points="111,97 103,78 119,89" fill="#ddd6fe"/>
+      <!-- right ear -->
+      <polygon points="174,102 188,68 156,86" fill="#6d28d9"/>
+      <polygon points="171,99 181,74 159,88" fill="#a78bfa"/>
+      <polygon points="169,97 177,78 161,89" fill="#ddd6fe"/>
+
+      <!-- forehead M-marking (cat-like) -->
+      <path d="M128 112 L132 106 L136 112" stroke="#a78bfa" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+      <path d="M136 112 L140 106 L144 112" stroke="#a78bfa" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+      <path d="M144 112 L148 106 L152 112" stroke="#a78bfa" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+
+      <!-- ── EYES — bigger, more expressive ── -->
+      <!-- sclera -->
+      <ellipse id="vex-eye-l-white" cx="123" cy="134" rx="12" ry="11" fill="white"/>
+      <ellipse id="vex-eye-r-white" cx="157" cy="134" rx="12" ry="11" fill="white"/>
+      <!-- iris -->
+      <circle id="vex-iris-l" cx="123" cy="135" r="8" fill="#0d9488"/>
+      <circle id="vex-iris-r" cx="157" cy="135" r="8" fill="#0d9488"/>
+      <!-- pupil -->
+      <ellipse id="vex-pupil-l" cx="123" cy="136" rx="4.5" ry="6.5" fill="#0a0a1a"/>
+      <ellipse id="vex-pupil-r" cx="157" cy="136" rx="4.5" ry="6.5" fill="#0a0a1a"/>
+      <!-- eye shine (main) -->
+      <circle cx="119" cy="131" r="3" fill="white"/>
+      <circle cx="153" cy="131" r="3" fill="white"/>
+      <!-- eye shine (small) -->
+      <circle cx="126" cy="133" r="1.5" fill="white" opacity="0.7"/>
+      <circle cx="160" cy="133" r="1.5" fill="white" opacity="0.7"/>
+      <!-- iris glow -->
+      <circle cx="123" cy="135" r="8" fill="rgba(45,212,191,0.12)"/>
+      <circle cx="157" cy="135" r="8" fill="rgba(45,212,191,0.12)"/>
+
+      <!-- ── EXPRESSION OVERLAYS (changed by JS) ── -->
+      <!-- eyebrow left -->
+      <path id="vex-brow-l" d="M114 122 Q123 118 130 121" stroke="#7c3aed" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
+      <!-- eyebrow right -->
+      <path id="vex-brow-r" d="M150 121 Q157 118 166 122" stroke="#7c3aed" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
+
+      <!-- ── BLUSH (shown when happy/correct) ── -->
+      <ellipse id="vex-blush-l" cx="108" cy="145" rx="11" ry="7" fill="url(#blushGrad)" opacity="0"/>
+      <ellipse id="vex-blush-r" cx="172" cy="145" rx="11" ry="7" fill="url(#blushGrad)" opacity="0"/>
+
+      <!-- ── NOSE ── -->
+      <path d="M136 150 Q140 147 144 150 L140 154 Z" fill="#f9a8d4"/>
+
+      <!-- ── MOUTH (animated when speaking + changes per expression) ── -->
+      <path id="vex-mouth" d="M133 157 Q137 162 140 159 Q143 162 147 157"
+            stroke="#6d28d9" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <!-- mouth open cavity -->
+      <ellipse id="vex-mouth-open" cx="140" cy="160" rx="0" ry="0" fill="#3b0764" opacity="0"/>
+      <!-- no teeth - smile only -->
+      <g id="vex-teeth" opacity="0">
+        <ellipse cx="137" cy="160" rx="3.5" ry="3" fill="white"/>
+        <ellipse cx="143" cy="160" rx="3.5" ry="3" fill="white"/>
+      </g>
+
+      <!-- ── WHISKERS — angled differently per expression ── -->
+      <g id="vex-whiskers">
+        <line id="vex-wh-l1" x1="104" y1="150" x2="130" y2="152" stroke="rgba(240,238,255,0.75)" stroke-width="1.3"/>
+        <line id="vex-wh-l2" x1="103" y1="156" x2="130" y2="155" stroke="rgba(240,238,255,0.75)" stroke-width="1.3"/>
+        <line id="vex-wh-l3" x1="104" y1="162" x2="130" y2="158" stroke="rgba(240,238,255,0.75)" stroke-width="1.3"/>
+        <line id="vex-wh-r1" x1="150" y1="152" x2="176" y2="150" stroke="rgba(240,238,255,0.75)" stroke-width="1.3"/>
+        <line id="vex-wh-r2" x1="150" y1="155" x2="177" y2="156" stroke="rgba(240,238,255,0.75)" stroke-width="1.3"/>
+        <line id="vex-wh-r3" x1="150" y1="158" x2="176" y2="162" stroke="rgba(240,238,255,0.75)" stroke-width="1.3"/>
+      </g>
+
+      <!-- helmet bolts -->
+      <circle cx="84" cy="132" r="5" fill="#5b21b6" stroke="rgba(168,85,247,0.5)" stroke-width="1.5"/>
+      <circle cx="196" cy="132" r="5" fill="#5b21b6" stroke="rgba(168,85,247,0.5)" stroke-width="1.5"/>
+
+      <!-- ── STARS burst (shown on correct/finish) ── -->
+      <g id="vex-burst" opacity="0">
+        <g filter="url(#glow)">
+          <polygon points="80,80 82,74 84,80 90,80 85,84 87,90 82,86 77,90 79,84 74,80" fill="#fde68a"/>
+          <polygon points="200,75 202,69 204,75 210,75 205,79 207,85 202,81 197,85 199,79 194,75" fill="#fde68a"/>
+          <polygon points="58,140 60,134 62,140 68,140 63,144 65,150 60,146 55,150 57,144 52,140" fill="#2DD4BF" opacity="0.9"/>
+          <polygon points="215,145 217,139 219,145 225,145 220,149 222,155 217,151 212,155 214,149 209,145" fill="#f9a8d4" opacity="0.9"/>
+        </g>
+      </g>
+
+      <!-- ── SWEAT DROP (shown on wrong) ── -->
+      <g id="vex-sweat" opacity="0">
+        <ellipse cx="172" cy="105" rx="5" ry="7" fill="#60a5fa" opacity="0.85"/>
+        <ellipse cx="172" cy="99" rx="3" ry="3" fill="#60a5fa" opacity="0.6"/>
+      </g>
+
+      <!-- ── BLINK layers ── -->
+      <ellipse cx="123" cy="135" rx="12" ry="11" fill="url(#furGrad)"
+               style="transform-origin:123px 135px; animation: blink 5s ease-in-out infinite"/>
+      <ellipse cx="157" cy="135" rx="12" ry="11" fill="url(#furGrad)"
+               style="transform-origin:157px 135px; animation: blink 5s ease-in-out infinite .07s"/>
+    </svg>
+    </div>
+
+    <div class="mascot-label">Vex</div>
+    <p class="mascot-sub">Your cosmic guide to learning English among the stars ✦</p>
+  </div>
+
+  <!-- ── Auth Card ── -->
+  <div class="auth-card" id="auth-card">
+    <div class="logo-row">
+      <div class="logo-icon">🚀</div>
+      <span class="logo-text">VexLingo</span>
+    </div>
+
+    <h1 class="card-title">Welcome, Explorer</h1>
+    <p class="card-subtitle">Sign in to continue your mission</p>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+      <button class="tab-btn" id="tab-register" onclick="switchTab('register')">Create Account</button>
+    </div>
+
+    <!-- Alert -->
+    <div class="msg" id="alert-msg"></div>
+
+    <!-- ── Login Form ── -->
+    <div id="form-login">
+      <div class="form-group">
+        <label>EMAIL</label>
+        <div class="input-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <input type="email" id="login-email" placeholder="astronaut@galaxy.com" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>PASSWORD</label>
+        <div class="input-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <input type="password" id="login-password" placeholder="••••••••" />
+          <button class="pw-toggle" onclick="togglePw('login-password', this)" type="button">
+            <svg id="eye-login" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+          </button>
+        </div>
+      </div>
+      <a href="#" class="forgot">Forgot password?</a>
+      <button class="btn-primary" id="btn-login" onclick="handleLogin()">
+        <span class="btn-text">Launch Mission 🚀</span>
+        <div class="btn-loader"></div>
+      </button>
+    </div>
+
+    <!-- ── Register Form ── -->
+    <div id="form-register" style="display:none">
+      <div class="form-group">
+        <label>DISPLAY NAME</label>
+        <div class="input-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          <input type="text" id="reg-name" placeholder="Space Explorer" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>EMAIL</label>
+        <div class="input-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <input type="email" id="reg-email" placeholder="astronaut@galaxy.com" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>PASSWORD</label>
+        <div class="input-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <input type="password" id="reg-password" placeholder="Min. 6 characters" />
+          <button class="pw-toggle" onclick="togglePw('reg-password', this)" type="button">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-register" onclick="handleRegister()" style="margin-top:8px">
+        <span class="btn-text">Join the Crew 🌌</span>
+        <div class="btn-loader"></div>
+      </button>
+    </div>
+
+    <!-- OAuth -->
+    <div class="divider"><span>or</span></div>
+    <button class="btn-google" onclick="handleGoogle()">
+      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+  </div>
+
+  <!-- ── Language Picker Card ── -->
+  <div class="auth-card" id="lang-card" style="display:none">
+    <div class="logo-row">
+      <div class="logo-icon">🚀</div>
+      <span class="logo-text">VexLingo</span>
+      <button id="btn-logout-lang" onclick="handleLogout()" style="margin-left:auto;background:none;border:none;color:#8B7FA8;cursor:pointer;font-size:12px;">Keluar</button>
+    </div>
+    <h1 class="card-title" style="margin-bottom:4px;">Pilih Bahasa</h1>
+    <p class="card-subtitle" style="margin-bottom:24px;">Mau belajar bahasa apa hari ini, <span id="lang-user-name">Explorer</span>?</p>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <button onclick="selectLanguage('english')" style="
+        display:flex;align-items:center;gap:16px;
+        padding:16px 20px;border-radius:14px;cursor:pointer;
+        background:rgba(124,58,237,.15);border:1.5px solid rgba(124,58,237,.4);
+        color:#F0EEFF;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;
+        transition:all .2s;text-align:left;
+      " onmouseenter="this.style.background='rgba(124,58,237,.28)'" onmouseleave="this.style.background='rgba(124,58,237,.15)'">
+        <span style="font-size:32px;">🇬🇧</span>
+        <div>
+          <div>Bahasa Inggris</div>
+          <div style="font-size:12px;font-weight:400;color:#8B7FA8;margin-top:2px;">English · Tersedia</div>
+        </div>
+      </button>
+      <button onclick="selectLanguage('spanish')" style="
+        display:flex;align-items:center;gap:16px;
+        padding:16px 20px;border-radius:14px;cursor:pointer;
+        background:rgba(45,212,191,.1);border:1.5px solid rgba(45,212,191,.35);
+        color:#F0EEFF;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;
+        transition:all .2s;text-align:left;
+      " onmouseenter="this.style.background='rgba(45,212,191,.2)'" onmouseleave="this.style.background='rgba(45,212,191,.1)'">
+        <span style="font-size:32px;">🇪🇸</span>
+        <div>
+          <div>Bahasa Spanyol</div>
+          <div style="font-size:12px;font-weight:400;color:#8B7FA8;margin-top:2px;">Español · Tersedia</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Map Card (Unit Path) ── -->
+  <div class="auth-card has-nav" id="map-card" style="display:none">
+    <div class="logo-row">
+      <div class="logo-icon">🚀</div>
+      <span class="logo-text">VexLingo</span>
+      <span id="pro-badge-chip" class="pro-badge-chip" style="display:none;margin-left:auto;">👑 PRO</span>
+      <button onclick="backToLangPicker()" style="background:none;border:none;color:#8B7FA8;cursor:pointer;font-size:20px;padding:0;margin-right:8px;margin-left:8px;" title="Ganti bahasa">⇄</button>
+    </div>
+    <div class="has-nav-scroll">
+    <p style="font-size:12px;color:#8B7FA8;margin-bottom:12px;">Halo, <span id="user-name">Explorer</span>! Belajar <span id="lang-label">🇬🇧 Inggris</span> — pilih lesson.</p>
+
+    <!-- Banner ad (free users only) -->
+    <div id="pro-banner-ad" class="pro-banner-ad" style="display:none;">
+      <span class="ad-tag">IKLAN</span>
+      <span class="ad-copy">🛸 VexLingo Pro: belajar bebas iklan!</span>
+      <button class="ad-cta" onclick="openProModal()">Lihat →</button>
+    </div>
+
+    <!-- Pro upsell CTA (free users only) -->
+    <div id="pro-cta-row" class="pro-cta-row" onclick="openProModal()" style="display:none;">
+      <div class="pro-cta-icon">👑</div>
+      <div class="pro-cta-text">
+        <div class="pro-cta-title">Upgrade ke VexLingo Pro</div>
+        <div class="pro-cta-sub">Bebas iklan — selesaikan 3 challenge</div>
+      </div>
+      <div class="pro-cta-arrow">›</div>
+    </div>
+    <!-- XP & Level Bar -->
+    <div class="xp-bar-wrap">
+      <div class="xp-bar-top">
+        <span class="xp-level-badge" id="xp-level-label">⚡ LVL 1 — Cadet</span>
+        <span class="xp-label" id="xp-label">0 / 100 XP</span>
+      </div>
+      <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+    </div>
+
+    <!-- Daily Goal -->
+    <div class="daily-goal-wrap">
+      <div class="daily-goal-icon">🎯</div>
+      <div class="daily-goal-info">
+        <div class="daily-goal-title">TARGET HARIAN</div>
+        <div class="daily-goal-track"><div class="daily-goal-fill" id="daily-goal-fill" style="width:0%"></div></div>
+        <div class="daily-goal-count" id="daily-goal-count">0 / 3 lesson hari ini</div>
+      </div>
+      <div id="daily-goal-done" style="font-size:20px;display:none;">✅</div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:10px;">
+      <div style="flex:1;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;">
+        <span style="font-size:16px;" id="hearts-display">❤️❤️❤️❤️❤️</span>
+        <span style="font-size:11px;color:#8B7FA8;">Nyawa</span>
+      </div>
+      <div style="flex:1;background:rgba(251,146,60,.1);border:1px solid rgba(251,146,60,.3);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;">
+        <span style="font-size:18px;">🔥</span>
+        <div>
+          <span style="font-size:15px;font-weight:700;color:#fb923c;" id="streak-display">0 Hari</span>
+          <div style="font-size:10px;color:#8B7FA8;">Streak</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Review Mode Button -->
+    <div id="review-row" style="display:none;">
+      <button class="review-btn" onclick="startReviewMode()">
+        🔁 Review Soal Salah <span class="review-badge" id="review-count-badge">0</span>
+      </button>
+    </div>
+    <!-- Watch ad / refill info -->
+    <div id="watch-ad-row" style="margin-bottom:16px;display:none;">
+      <button id="btn-watch-ad" onclick="startWatchAd()" style="
+        width:100%;padding:10px;border-radius:10px;border:1.5px solid rgba(251,191,36,.4);
+        background:rgba(251,191,36,.08);color:#fbbf24;font-size:13px;font-weight:600;
+        cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;
+      ">📺 Tonton Iklan → +1 ❤️</button>
+      <div id="refill-timer" style="text-align:center;font-size:11px;color:#8B7FA8;margin-top:6px;display:none;"></div>
+    </div>
+
+    <!-- Badges section -->
+    <div style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:600;color:#8B7FA8;letter-spacing:1px;text-transform:uppercase;">🎖️ Badge</div>
+        <button onclick="toggleBadgesPanel()" style="background:none;border:none;color:#7C3AED;font-size:12px;cursor:pointer;font-weight:600;" id="badges-toggle-btn">Lihat Semua ▼</button>
+      </div>
+      <!-- Mini preview: unlocked badges only -->
+      <div id="badges-preview" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      <!-- Full panel (hidden by default) -->
+      <div id="badges-panel" style="display:none;margin-top:10px;">
+        <div id="badges-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;"></div>
+      </div>
+    </div>
+
+    <div id="unit-path"></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn active" id="nav-home-btn" onclick="switchHomeTab('home')">
+        <span class="nav-icon">🏠</span><span class="nav-label">Rumah</span>
+      </button>
+      <button class="nav-btn" id="nav-settings-btn" onclick="switchHomeTab('settings')">
+        <span class="nav-icon">⚙️</span><span class="nav-label">Atur</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Settings Card ── -->
+  <div class="auth-card has-nav" id="settings-card" style="display:none">
+    <div class="logo-row">
+      <span class="logo-text">Pengaturan</span>
+    </div>
+    <div class="has-nav-scroll">
+    <button class="settings-row" onclick="openProfileScreen()">
+      <div class="settings-icon">👤</div>
+      <div class="settings-text">
+        <div class="settings-title">Profil Anda</div>
+        <div class="settings-sub">Lihat statistik & progress kamu</div>
+      </div>
+      <div class="settings-arrow">›</div>
+    </button>
+    <button class="settings-row" onclick="openProModal()">
+      <div class="settings-icon">👑</div>
+      <div class="settings-text">
+        <div class="settings-title">Pro</div>
+        <div class="settings-sub" id="settings-pro-sub">Bebas iklan — selesaikan challenge</div>
+      </div>
+      <div class="settings-arrow">›</div>
+    </button>
+    <button class="settings-row admin" id="settings-admin-row" style="display:none;" onclick="openAdminPanel()">
+      <div class="settings-icon">🛠️</div>
+      <div class="settings-text">
+        <div class="settings-title">Admin Panel</div>
+        <div class="settings-sub">Akses khusus developer</div>
+      </div>
+      <div class="settings-arrow">›</div>
+    </button>
+    <button class="settings-row" onclick="handleLogout()" style="margin-top:18px;">
+      <div class="settings-icon" style="background:rgba(248,113,113,.15);">🚪</div>
+      <div class="settings-text">
+        <div class="settings-title" style="color:#F87171;">Keluar</div>
+        <div class="settings-sub">Logout dari akun ini</div>
+      </div>
+    </button>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn" id="nav-home-btn-settings" onclick="switchHomeTab('home')">
+        <span class="nav-icon">🏠</span><span class="nav-label">Rumah</span>
+      </button>
+      <button class="nav-btn active" id="nav-settings-btn-settings" onclick="switchHomeTab('settings')">
+        <span class="nav-icon">⚙️</span><span class="nav-label">Atur</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Profile Card ── -->
+  <div class="auth-card" id="profile-card" style="display:none">
+    <div class="logo-row">
+      <button onclick="closeProfileScreen()" style="background:none;border:none;color:#8B7FA8;cursor:pointer;font-size:20px;padding:0;margin-right:8px;">←</button>
+      <span class="logo-text">Profil Anda</span>
+    </div>
+    <div class="profile-avatar" id="profile-avatar">E</div>
+    <h2 style="text-align:center;font-size:18px;font-weight:700;margin-bottom:2px;" id="profile-name">Explorer</h2>
+    <p style="text-align:center;font-size:12px;color:#8B7FA8;margin-bottom:4px;" id="profile-email">—</p>
+    <p style="text-align:center;" id="profile-pro-chip"></p>
+    <div class="profile-stat-grid">
+      <div class="profile-stat"><div class="stat-num" id="profile-stat-xp">0</div><div class="stat-lbl">Total XP</div></div>
+      <div class="profile-stat"><div class="stat-num" id="profile-stat-streak">0</div><div class="stat-lbl">Streak Hari</div></div>
+      <div class="profile-stat"><div class="stat-num" id="profile-stat-lessons">0</div><div class="stat-lbl">Lesson Selesai</div></div>
+      <div class="profile-stat"><div class="stat-num" id="profile-stat-badges">0</div><div class="stat-lbl">Badge</div></div>
+    </div>
+  </div>
+
+  <!-- ── Admin Panel Card ── -->
+  <div class="auth-card" id="admin-card" style="display:none">
+    <div class="logo-row">
+      <button onclick="switchHomeTab('settings')" style="background:none;border:none;color:#8B7FA8;cursor:pointer;font-size:20px;padding:0;margin-right:8px;">←</button>
+      <span class="logo-text">Admin Panel</span>
+    </div>
+    <div class="admin-banner">
+      <span class="admin-icon">🛠️</span>
+      <span class="admin-text">Mode developer aktif. Tindakan di sini langsung mengubah data akun.</span>
+    </div>
+
+    <div class="admin-action-row">
+      <div>
+        <div class="admin-action-title">Status Pro</div>
+        <div class="admin-action-sub" id="admin-pro-status-sub">Akun ini belum Pro.</div>
+      </div>
+      <button class="btn-admin" id="btn-admin-toggle-pro" onclick="adminTogglePro()">Aktifkan</button>
+    </div>
+
+    <div class="admin-action-row" style="margin-top:10px;">
+      <div>
+        <div class="admin-action-title">Tambah XP</div>
+        <div class="admin-action-sub">Untuk testing level-up & XP bar.</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <input type="number" id="admin-xp-input" value="100" min="1" style="width:64px;padding:8px 10px;font-size:12px;text-align:center;" />
+        <button class="btn-admin" onclick="adminAddXp()">+XP</button>
+      </div>
+    </div>
+
+    <div class="admin-action-row" style="margin-top:10px;">
+      <div>
+        <div class="admin-action-title">Atur Nyawa</div>
+        <div class="admin-action-sub">Untuk testing heart refill & no-hearts modal.</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button class="btn-admin" onclick="adminSetHearts(0)">0 ❤️</button>
+        <button class="btn-admin" onclick="adminSetHearts(5)">Full ❤️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Quiz Card ── -->
+  <div class="auth-card" id="quiz-card" style="display:none">
+    <div class="logo-row">
+      <button onclick="backToMap()" style="background:none;border:none;color:#8B7FA8;cursor:pointer;font-size:20px;padding:0;margin-right:8px;">←</button>
+      <div class="logo-icon">🚀</div>
+      <span class="logo-text" id="quiz-lesson-title">Lesson</span>
+    </div>
+
+    <div class="quiz-header">
+      <span id="quiz-progress-label">Soal 1/6</span>
+      <span id="quiz-hearts" style="font-size:14px;letter-spacing:1px;">❤️❤️❤️❤️❤️</span>
+      <span id="quiz-score-label">⭐ 0</span>
+    </div>
+    <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quiz-progress-fill" style="width:0%"></div></div>
+
+    <div id="quiz-question-view">
+      <p class="quiz-prompt-label" id="quiz-prompt-label">Terjemahkan ke Bahasa Indonesia:</p>
+      <p class="quiz-prompt" id="quiz-prompt-text">—</p>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+        <button id="btn-hint" onclick="useHint()" style="
+          padding:6px 14px;border-radius:20px;border:1.5px solid rgba(251,191,36,.4);
+          background:rgba(251,191,36,.08);color:#fbbf24;font-size:12px;font-weight:600;
+          cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s;
+        ">💡 Lihat Arti <span id="hint-count" style="background:rgba(251,191,36,.2);border-radius:10px;padding:1px 7px;">3</span></button>
+      </div>
+      <div id="hint-box" style="display:none;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#fbbf24;"></div>
+      <div class="quiz-options" id="quiz-options"></div>
+      <div class="msg" id="quiz-msg"></div>
+      <button class="btn-primary" id="btn-quiz-next" onclick="nextQuestion()" style="display:none">
+        <span class="btn-text">Lanjut →</span>
+      </button>
+    </div>
+
+    <div id="quiz-result-view" class="quiz-result" style="display:none">
+      <div style="font-size:48px;margin-bottom:8px;">🎉</div>
+      <h1 class="card-title">Lesson Selesai!</h1>
+      <p class="card-subtitle">Skor kamu:</p>
+      <div class="big-score" id="quiz-final-score">0/0</div>
+      <p id="quiz-final-streak" style="font-size:15px;color:#fb923c;font-weight:600;margin-bottom:4px;"></p>
+      <p id="quiz-final-xp" style="font-size:13px;color:#fbbf24;font-weight:600;margin-bottom:8px;"></p>
+      <div id="quiz-pro-ready" style="display:none;background:rgba(251,191,36,.1);border:1.5px solid rgba(251,191,36,.4);border-radius:12px;padding:12px;margin-bottom:12px;cursor:pointer;" onclick="backToMap();openProModal();">
+        <div style="font-size:13px;font-weight:700;color:#fbbf24;">👑 Semua challenge Pro selesai!</div>
+        <div style="font-size:11px;color:#8B7FA8;margin-top:2px;">Tap untuk klaim VexLingo Pro sekarang →</div>
+      </div>
+      <button class="btn-primary" onclick="backToMap()" style="margin-top:16px;">
+        <span class="btn-text">Kembali ke Map 🗺️</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+  <!-- ── No Hearts Modal ── -->
+  <div id="no-hearts-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;align-items:center;justify-content:center;padding:24px;">
+    <div style="background:#130D2A;border:1px solid rgba(251,113,133,.4);border-radius:20px;padding:32px;max-width:320px;width:100%;text-align:center;">
+      <div style="font-size:48px;margin-bottom:12px;">💔</div>
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;color:#F0EEFF;">Nyawa Habis!</h2>
+      <p id="no-hearts-desc" style="font-size:13px;color:#8B7FA8;margin-bottom:20px;line-height:1.6;">Hearts kamu habis. Tonton iklan untuk dapat +1 heart, atau tunggu refill otomatis setiap 4 jam! 🚀</p>
+      <button id="no-hearts-watch-ad-btn" onclick="document.getElementById('no-hearts-modal').style.display='none';startWatchAd();" style="width:100%;padding:13px;background:linear-gradient(135deg,#fbbf24,#f59e0b);border:none;border-radius:12px;color:#1a1a2e;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;">📺 Tonton Iklan → +1 ❤️</button>
+      <button onclick="document.getElementById('no-hearts-modal').style.display='none';backToMap();" style="width:100%;padding:13px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);border-radius:12px;color:#8B7FA8;font-size:14px;font-weight:500;cursor:pointer;">Kembali ke Map 🗺️</button>
+    </div>
+  </div>
+
+  <!-- ── Watch Ad Modal ── -->
+  <div id="watch-ad-modal" style="display:none;position:fixed;inset:0;background:#0B0718;z-index:1000;align-items:center;justify-content:center;flex-direction:column;padding:24px;">
+    <!-- Stars background -->
+    <div style="position:absolute;inset:0;overflow:hidden;pointer-events:none;" id="ad-stars"></div>
+
+    <!-- Skip button (disabled until 30s) -->
+    <div style="position:absolute;top:20px;right:20px;">
+      <button id="btn-skip-ad" onclick="skipAd()" disabled style="
+        padding:8px 16px;border-radius:20px;border:1.5px solid rgba(255,255,255,.2);
+        background:rgba(255,255,255,.05);color:#8B7FA8;font-size:12px;font-weight:600;cursor:not-allowed;
+        transition:all .3s;
+      " id="btn-skip-ad">Lewati <span id="skip-countdown">30</span>s</button>
+    </div>
+
+    <!-- Vex mascot (small) -->
+    <div style="position:relative;margin-bottom:16px;">
+      <svg width="120" height="130" viewBox="0 0 280 300" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation:float 3s ease-in-out infinite;">
+        <defs>
+          <radialGradient id="ag-suit" cx="40%" cy="25%" r="70%"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#4c1d95"/></radialGradient>
+          <radialGradient id="ag-fur" cx="45%" cy="35%" r="60%"><stop offset="0%" stop-color="#c4b5fd"/><stop offset="100%" stop-color="#7c3aed"/></radialGradient>
+          <radialGradient id="ag-helm" cx="38%" cy="32%" r="60%"><stop offset="0%" stop-color="rgba(255,255,255,0.45)"/><stop offset="100%" stop-color="rgba(124,58,237,0.15)"/></radialGradient>
+        </defs>
+        <rect x="98" y="178" width="84" height="72" rx="28" fill="url(#ag-suit)"/>
+        <rect x="104" y="238" width="28" height="22" rx="14" fill="url(#ag-suit)"/>
+        <rect x="148" y="238" width="28" height="22" rx="14" fill="url(#ag-suit)"/>
+        <ellipse cx="118" cy="258" rx="17" ry="9" fill="#4c1d95"/>
+        <ellipse cx="162" cy="258" rx="17" ry="9" fill="#4c1d95"/>
+        <rect x="73" y="178" width="22" height="42" rx="11" fill="url(#ag-suit)" transform="rotate(-20,84,178)"/>
+        <ellipse cx="69" cy="218" rx="13" ry="11" fill="#c4b5fd" transform="rotate(-20,69,218)"/>
+        <rect x="185" y="178" width="22" height="42" rx="11" fill="url(#ag-suit)" transform="rotate(20,196,178)"/>
+        <ellipse cx="211" cy="218" rx="13" ry="11" fill="#c4b5fd" transform="rotate(20,211,218)"/>
+        <circle cx="140" cy="134" r="62" fill="#1e0a3c" stroke="rgba(168,85,247,0.7)" stroke-width="3"/>
+        <circle cx="140" cy="134" r="56" fill="url(#ag-helm)"/>
+        <ellipse cx="140" cy="138" rx="38" ry="36" fill="url(#ag-fur)"/>
+        <polygon points="108,100 96,72 122,88" fill="#7c3aed"/>
+        <polygon points="110,97 101,78 119,91" fill="#c4b5fd"/>
+        <polygon points="172,100 184,72 158,88" fill="#7c3aed"/>
+        <polygon points="170,97 179,78 161,91" fill="#c4b5fd"/>
+        <ellipse cx="124" cy="136" rx="11" ry="10" fill="white"/>
+        <ellipse cx="156" cy="136" rx="11" ry="10" fill="white"/>
+        <circle cx="124" cy="137" r="7.5" fill="#0d9488"/>
+        <circle cx="156" cy="137" r="7.5" fill="#0d9488"/>
+        <ellipse cx="124" cy="138" rx="4" ry="6" fill="#0f172a"/>
+        <ellipse cx="156" cy="138" rx="4" ry="6" fill="#0f172a"/>
+        <circle cx="121" cy="134" r="2.5" fill="white"/>
+        <circle cx="153" cy="134" r="2.5" fill="white"/>
+        <path id="ad-vex-mouth" d="M133 158 Q137 163 140 160 Q143 163 147 158" stroke="#7c3aed" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Speech bubble -->
+    <div style="background:white;color:#1a1a2e;border-radius:16px;padding:12px 20px;font-size:14px;font-weight:600;text-align:center;max-width:260px;box-shadow:0 4px 20px rgba(0,0,0,.3);margin-bottom:24px;line-height:1.5;" id="ad-vex-text">
+      Bentar ya, lagi ada iklan dulu... 🚀
+    </div>
+
+    <!-- Progress bar -->
+    <div style="width:100%;max-width:300px;background:rgba(255,255,255,.08);border-radius:6px;height:8px;overflow:hidden;margin-bottom:12px;">
+      <div id="ad-progress-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#7C3AED,#2DD4BF);border-radius:6px;transition:width 1s linear;"></div>
+    </div>
+    <div style="font-size:12px;color:#8B7FA8;" id="ad-timer-label">Iklan selesai dalam 30 detik...</div>
+
+    <!-- Falling stars animation -->
+    <div id="ad-reward-anim" style="display:none;position:absolute;inset:0;pointer-events:none;"></div>
+  </div>
+
+  <!-- ── Pro Upsell Modal ── -->
+  <div id="pro-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1002;align-items:center;justify-content:center;padding:24px;">
+    <div style="background:#130D2A;border:1.5px solid rgba(251,191,36,.4);border-radius:20px;padding:28px 24px;max-width:340px;width:100%;max-height:85vh;overflow-y:auto;">
+      <div style="text-align:center;margin-bottom:18px;">
+        <div style="font-size:44px;margin-bottom:8px;">👑</div>
+        <h2 style="font-size:20px;font-weight:700;color:#F0EEFF;margin-bottom:4px;">VexLingo Pro</h2>
+        <p style="font-size:12.5px;color:#8B7FA8;line-height:1.5;">Bebas iklan & refill nyawa lebih cepat. Selesaikan 3 challenge berikut untuk membuka Pro — gratis, tanpa bayar!</p>
+      </div>
+      <div id="pro-challenges-list"></div>
+      <p id="pro-claim-hint" style="font-size:11px;color:#8B7FA8;text-align:center;margin:8px 0 14px;">Progress otomatis terupdate tiap kamu selesai lesson.</p>
+      <button id="pro-claim-btn" onclick="claimProStatus()" disabled style="width:100%;padding:13px;background:linear-gradient(135deg,#fbbf24,#f59e0b);border:none;border-radius:12px;color:#1a1a2e;font-size:14px;font-weight:700;cursor:not-allowed;opacity:.5;margin-bottom:10px;">Selesaikan semua challenge dulu</button>
+      <button onclick="closeProModal()" style="width:100%;padding:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);border-radius:12px;color:#8B7FA8;font-size:13px;font-weight:500;cursor:pointer;">Tutup</button>
+    </div>
+  </div>
+
+  <!-- ── Pro Unlocked Celebration Modal ── -->
+  <div id="pro-unlocked-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:1003;align-items:center;justify-content:center;padding:24px;">
+    <div style="background:linear-gradient(135deg,#1a1330,#130D2A);border:1.5px solid rgba(251,191,36,.5);border-radius:20px;padding:32px 24px;max-width:320px;width:100%;text-align:center;box-shadow:0 0 60px rgba(251,191,36,.25);">
+      <div style="font-size:64px;margin-bottom:12px;animation:badge-pop .4s cubic-bezier(.175,.885,.32,1.275) both;">👑</div>
+      <h2 style="font-size:21px;font-weight:700;color:#fbbf24;margin-bottom:8px;">Selamat, kamu Pro!</h2>
+      <p style="font-size:13px;color:#8B7FA8;margin-bottom:24px;line-height:1.6;">Mulai sekarang VexLingo kamu bebas iklan dan nyawa refill lebih cepat. Selamat belajar, Explorer! 🚀</p>
+      <button onclick="closeProUnlockedModal()" style="width:100%;padding:13px;background:linear-gradient(135deg,#fbbf24,#f59e0b);border:none;border-radius:12px;color:#1a1a2e;font-size:15px;font-weight:700;cursor:pointer;">Keren! 🎉</button>
+    </div>
+  </div>
+
+  <!-- ── Badge Unlock Modal ── -->
+  <div id="badge-unlock-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1001;align-items:center;justify-content:center;padding:24px;">
+    <div style="background:#130D2A;border:1.5px solid rgba(124,58,237,.6);border-radius:24px;padding:36px 28px;max-width:300px;width:100%;text-align:center;box-shadow:0 0 60px rgba(124,58,237,.3);">
+      <div style="font-size:16px;color:#A855F7;font-weight:700;letter-spacing:2px;margin-bottom:12px;text-transform:uppercase;">🎖️ Badge Baru!</div>
+      <div id="badge-unlock-icon" style="font-size:64px;margin-bottom:12px;animation:badge-pop .4s cubic-bezier(.175,.885,.32,1.275) both;"></div>
+      <div id="badge-unlock-name" style="font-size:20px;font-weight:700;color:#F0EEFF;margin-bottom:6px;"></div>
+      <div id="badge-unlock-desc" style="font-size:13px;color:#8B7FA8;margin-bottom:24px;line-height:1.5;"></div>
+      <button id="badge-unlock-btn" style="width:100%;padding:12px;background:linear-gradient(135deg,#7C3AED,#A855F7);border:none;border-radius:12px;color:white;font-size:14px;font-weight:600;cursor:pointer;">Keren! 🚀</button>
+    </div>
+  </div>
+
+  <!-- ── Level Up Modal ── -->
+  <div id="levelup-modal">
+    <div class="levelup-inner">
+      <div style="font-size:48px;margin-bottom:8px;" id="levelup-icon">⚡</div>
+      <div style="font-size:14px;color:#fbbf24;font-weight:700;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Level Up!</div>
+      <div style="font-size:26px;font-weight:800;color:#F0EEFF;margin-bottom:6px;" id="levelup-name">Cadet</div>
+      <div style="font-size:13px;color:#8B7FA8;margin-bottom:24px;" id="levelup-xp"></div>
+      <button onclick="document.getElementById('levelup-modal').style.display='none'" style="width:100%;padding:12px;background:linear-gradient(135deg,#fbbf24,#f59e0b);border:none;border-radius:12px;color:#1a1a2e;font-size:14px;font-weight:700;cursor:pointer;">Keren! 🚀</button>
+    </div>
+  </div>
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getAuth,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    updateProfile,
+    GoogleAuthProvider,
+    signInWithPopup
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import {
+    getFirestore,
+    collection,
+    getDocs,
+    doc,
+    getDoc,
+    setDoc,
+    serverTimestamp,
+    Timestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey:            "AIzaSyC43LfoZmTJWS8wrRBSCxJbM9GzRCVevOc",
+    authDomain:        "vexlingo.firebaseapp.com",
+    projectId:         "vexlingo",
+    storageBucket:     "vexlingo.firebasestorage.app",
+    messagingSenderId: "917271491213",
+    appId:             "1:917271491213:web:84d02b940d132cee1aa8c4"
+  };
+
+  const app      = initializeApp(firebaseConfig);
+  const auth     = getAuth(app);
+  const provider = new GoogleAuthProvider();
+  const db       = getFirestore(app);
+
+  // Expose to global
+  window._auth     = auth;
+  window._provider = provider;
+  window._db       = db;
+  window._fns = {
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    updateProfile,
+    signInWithPopup
+  };
+  window._dbFns = { collection, getDocs, doc, getDoc, setDoc, serverTimestamp, Timestamp };
+</script>
+
+<script>
+  /* ── Stars ── */
+  const sl = document.getElementById('stars');
+  for (let i = 0; i < 130; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random() * 2.5 + .5;
+    s.style.cssText = `
+      width:${sz}px;height:${sz}px;
+      top:${Math.random()*100}%;left:${Math.random()*100}%;
+      --d:${2+Math.random()*4}s;
+      --delay:-${Math.random()*5}s;
+      --lo:${.05+Math.random()*.2};
+      --hi:${.5+Math.random()*.5};
+    `;
+    sl.appendChild(s);
+  }
+
+  /* ── Tabs ── */
+  function switchTab(tab) {
+    const isLogin = tab === 'login';
+    document.getElementById('form-login').style.display    = isLogin ? '' : 'none';
+    document.getElementById('form-register').style.display = isLogin ? 'none' : '';
+    document.getElementById('tab-login').classList.toggle('active', isLogin);
+    document.getElementById('tab-register').classList.toggle('active', !isLogin);
+    clearMsg();
+  }
+  window.switchTab = switchTab;
+
+  /* ── Messages ── */
+  function showMsg(text, type = 'error') {
+    const el = document.getElementById('alert-msg');
+    el.textContent = text;
+    el.className = 'msg ' + type;
+  }
+  function clearMsg() {
+    const el = document.getElementById('alert-msg');
+    el.className = 'msg';
+    el.textContent = '';
+  }
+
+  /* ── Password toggle ── */
+  function togglePw(id, btn) {
+    const inp = document.getElementById(id);
+    const isText = inp.type === 'text';
+    inp.type = isText ? 'password' : 'text';
+    btn.innerHTML = isText
+      ? `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`;
+  }
+  window.togglePw = togglePw;
+
+  /* ── Loading state ── */
+  function setLoading(btnId, loading) {
+    const btn = document.getElementById(btnId);
+    btn.disabled = loading;
+    btn.classList.toggle('loading', loading);
+  }
+
+  /* ── Firebase error map ── */
+  const errMap = {
+    'auth/user-not-found':       '🔭 No explorer found with that email.',
+    'auth/wrong-password':       '🔐 Wrong password. Try again!',
+    'auth/email-already-in-use': '📡 Email already taken by another explorer.',
+    'auth/weak-password':        '🛡️ Password must be at least 6 characters.',
+    'auth/invalid-email':        '📧 That doesn\'t look like a valid email.',
+    'auth/popup-closed-by-user': '🚪 Google sign-in was cancelled.',
+    'auth/invalid-credential':   '🔐 Email or password is incorrect.',
+  };
+  function firebaseErr(e) {
+    return errMap[e.code] || '⚠️ ' + (e.message || 'Something went wrong.');
+  }
+
+  /* ── Login ── */
+  async function handleLogin() {
+    clearMsg();
+    const email    = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) return showMsg('Please fill in all fields.');
+    setLoading('btn-login', true);
+    try {
+      const cred = await window._fns.signInWithEmailAndPassword(window._auth, email, password);
+      checkAdminSession(email, password);
+      showMsg('🚀 Welcome back, ' + (cred.user.displayName || 'Explorer') + '!', 'success');
+      setTimeout(showQuizCard, 700);
+    } catch(e) {
+      showMsg(firebaseErr(e));
+    } finally {
+      setLoading('btn-login', false);
+    }
+  }
+  window.handleLogin = handleLogin;
+
+  /* ── Register ── */
+  async function handleRegister() {
+    clearMsg();
+    const name     = document.getElementById('reg-name').value.trim();
+    const email    = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!name || !email || !password) return showMsg('Please fill in all fields.');
+    setLoading('btn-register', true);
+    try {
+      const cred = await window._fns.createUserWithEmailAndPassword(window._auth, email, password);
+      await window._fns.updateProfile(cred.user, { displayName: name });
+      showMsg('🌌 Account created! Welcome aboard, ' + name + '!', 'success');
+      setTimeout(showQuizCard, 700);
+    } catch(e) {
+      showMsg(firebaseErr(e));
+    } finally {
+      setLoading('btn-register', false);
+    }
+  }
+  window.handleRegister = handleRegister;
+
+  /* ── Google ── */
+  async function handleGoogle() {
+    clearMsg();
+    try {
+      const cred = await window._fns.signInWithPopup(window._auth, window._provider);
+      showMsg('🌟 Welcome, ' + (cred.user.displayName || 'Explorer') + '!', 'success');
+      setTimeout(showQuizCard, 700);
+    } catch(e) {
+      showMsg(firebaseErr(e));
+    }
+  }
+  window.handleGoogle = handleGoogle;
+
+  /* ── Unit/Lesson Data & State ── */
+  let allQuestions = [];
+  let unitMap = {};
+  let completedLessons = new Set();
+  let selectedLanguage = 'english'; // 'english' | 'spanish'
+
+  let quizQuestions = [];
+  let quizIndex = 0;
+  let quizScore = 0;
+  let quizAnswered = false;
+  let currentLesson = null;
+  let hintCount = 3;
+
+  // Lesson counter for this session (resets on login) — drives interstitial ad every 2 lessons
+  let sessionLessonCount = 0;
+
+  /* ── Streak & Hearts (Firestore per-user, server timestamp) ── */
+  const MAX_HEARTS = 5;
+
+  // In-memory cache (loaded from Firestore on login)
+  let _userCache = { hearts: MAX_HEARTS, streakCount: 0, streakLastDate: '', heartsDate: '', completedLessons: {}, badges: {}, totalAnswered: 0, totalCorrect: 0, lastHeartLostAt: null, isPro: false, perfectLessonCount: 0 };
+
+  /* ══════════════════════════════════════════
+     XP & LEVEL SYSTEM
+  ══════════════════════════════════════════ */
+  const XP_LEVELS = [
+    { lvl: 1,  name: 'Cadet',         icon: '🚀', xpNeeded: 100  },
+    { lvl: 2,  name: 'Explorer',      icon: '⭐', xpNeeded: 250  },
+    { lvl: 3,  name: 'Navigator',     icon: '🛸', xpNeeded: 500  },
+    { lvl: 4,  name: 'Star Pilot',    icon: '💫', xpNeeded: 900  },
+    { lvl: 5,  name: 'Cosmonaut',     icon: '🌟', xpNeeded: 1500 },
+    { lvl: 6,  name: 'Space Ranger',  icon: '⚡', xpNeeded: 2500 },
+    { lvl: 7,  name: 'Galaxy Master', icon: '👑', xpNeeded: 4000 },
+    { lvl: 8,  name: 'Vex Legend',    icon: '💎', xpNeeded: Infinity },
+  ];
+
+  function getLevel(xp) {
+    let current = XP_LEVELS[0];
+    for (const lvl of XP_LEVELS) {
+      if (xp >= (XP_LEVELS[XP_LEVELS.indexOf(lvl) - 1]?.xpNeeded || 0)) current = lvl;
+    }
+    // Recalculate: cumulative XP per level
+    let cumulative = 0;
+    for (let i = 0; i < XP_LEVELS.length; i++) {
+      const threshold = XP_LEVELS[i].xpNeeded;
+      if (xp < cumulative + threshold || i === XP_LEVELS.length - 1) {
+        const xpInLevel = xp - cumulative;
+        const pct = i === XP_LEVELS.length - 1 ? 100 : Math.min(100, Math.round((xpInLevel / threshold) * 100));
+        return { ...XP_LEVELS[i], xpInLevel, threshold, pct };
+      }
+      cumulative += threshold;
+    }
+  }
+
+  function updateXpUI(oldXp, newXp) {
+    const lvBefore = getLevel(oldXp ?? newXp);
+    const lvAfter  = getLevel(newXp);
+    const el = document.getElementById('xp-fill');
+    const lbl = document.getElementById('xp-level-label');
+    const xpLbl = document.getElementById('xp-label');
+    if (!el) return;
+    el.style.width = lvAfter.pct + '%';
+    lbl.textContent = `${lvAfter.icon} LVL ${lvAfter.lvl} — ${lvAfter.name}`;
+    xpLbl.textContent = `${lvAfter.xpInLevel} / ${lvAfter.threshold === Infinity ? '∞' : lvAfter.threshold} XP`;
+    // Level up notification
+    if (oldXp !== null && lvAfter.lvl > lvBefore.lvl) showLevelUpModal(lvAfter);
+  }
+
+  function showLevelUpModal(lvData) {
+    document.getElementById('levelup-icon').textContent = lvData.icon;
+    document.getElementById('levelup-name').textContent = `Level ${lvData.lvl}: ${lvData.name}`;
+    document.getElementById('levelup-xp').textContent = `${lvData.xpInLevel} / ${lvData.threshold === Infinity ? '∞' : lvData.threshold} XP menuju level berikutnya`;
+    document.getElementById('levelup-modal').style.display = 'flex';
+  }
+
+  // XP gains per event
+  const XP_REWARDS = {
+    correct: 10,
+    perfect: 30,   // bonus for perfect lesson
+    streak:  15,   // bonus for streak continuation
+    noHint:  20,   // bonus for no hint
+    daily:   50,   // bonus for completing daily goal
+  };
+
+  async function gainXP(amount, reason) {
+    const oldXp = _userCache.xp || 0;
+    const newXp = oldXp + amount;
+    _userCache.xp = newXp;
+    await saveUserData({ xp: newXp });
+    updateXpUI(oldXp, newXp);
+    // Show on result screen
+    const xpEl = document.getElementById('quiz-final-xp');
+    if (xpEl && reason === 'lesson') xpEl.textContent = `+${amount} XP ⚡`;
+  }
+
+  /* ══════════════════════════════════════════
+     DAILY GOAL SYSTEM
+  ══════════════════════════════════════════ */
+  const DAILY_GOAL = 3; // lessons per day
+
+  function updateDailyGoalUI() {
+    const today = new Date().toISOString().slice(0, 10);
+    const done  = (_userCache.dailyGoal?.[today]) || 0;
+    const pct   = Math.min(100, Math.round((done / DAILY_GOAL) * 100));
+    const fill  = document.getElementById('daily-goal-fill');
+    const count = document.getElementById('daily-goal-count');
+    const check = document.getElementById('daily-goal-done');
+    if (!fill) return;
+    fill.style.width = pct + '%';
+    count.textContent = `${done} / ${DAILY_GOAL} lesson hari ini`;
+    if (done >= DAILY_GOAL) {
+      check.style.display = 'block';
+      count.style.color = '#2DD4BF';
+    } else {
+      check.style.display = 'none';
+      count.style.color = '#8B7FA8';
+    }
+  }
+
+  async function incrementDailyGoal() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!_userCache.dailyGoal) _userCache.dailyGoal = {};
+    const before = _userCache.dailyGoal[today] || 0;
+    _userCache.dailyGoal[today] = before + 1;
+    await saveUserData({ dailyGoal: _userCache.dailyGoal });
+
+    // Bonus XP when daily goal first completed
+    if (before + 1 === DAILY_GOAL) {
+      await gainXP(XP_REWARDS.daily, 'daily');
+      vexSpeak('daily');
+    }
+    updateDailyGoalUI();
+  }
+
+  /* ══════════════════════════════════════════
+     REVIEW MODE SYSTEM
+  ══════════════════════════════════════════ */
+  let wrongAnswers = []; // { question, correctAnswer, userAnswer } — session-only
+  let isReviewMode = false;
+
+  function addToReview(question) {
+    // Avoid duplicates in same session
+    if (!wrongAnswers.find(w => w.en === question.en && w.unit === question.unit)) {
+      wrongAnswers.push(question);
+    }
+    updateReviewUI();
+  }
+
+  function updateReviewUI() {
+    const row = document.getElementById('review-row');
+    const badge = document.getElementById('review-count-badge');
+    if (!row) return;
+    if (wrongAnswers.length > 0) {
+      row.style.display = 'block';
+      badge.textContent = wrongAnswers.length;
+    } else {
+      row.style.display = 'none';
+    }
+  }
+
+  function startReviewMode() {
+    if (wrongAnswers.length === 0) return;
+    isReviewMode = true;
+    quizQuestions = [...wrongAnswers].sort(() => Math.random() - 0.5);
+    quizIndex = 0;
+    quizScore = 0;
+    hintCount = 3;
+    currentLesson = null;
+
+    document.getElementById('quiz-lesson-title').textContent = '🔁 Review';
+    vexSpeak('review');
+    document.getElementById('map-card').style.display = 'none';
+    document.getElementById('quiz-card').style.display = '';
+    document.getElementById('quiz-result-view').style.display = 'none';
+    document.getElementById('quiz-question-view').style.display = '';
+    renderQuestion();
+  }
+  window.startReviewMode = startReviewMode;
+
+  // Helper: get YYYY-MM-DD string from a Firestore Timestamp or JS Date
+  function tsToDateStr(ts) {
+    if (!ts) return '';
+    const d = (ts.toDate) ? ts.toDate() : new Date(ts);
+    return d.toISOString().slice(0, 10);
+  }
+
+  // Get the server's current date string via a round-trip write+read of serverTimestamp
+  // We use a lightweight approach: write a serverTimestamp to a sentinel doc, then read it back.
+  async function getServerDateStr() {
+    try {
+      const uid = window._auth.currentUser?.uid;
+      if (!uid) return new Date().toISOString().slice(0, 10); // fallback
+      const { doc, setDoc, getDoc, serverTimestamp } = window._dbFns;
+      const ref = doc(window._db, 'users', uid, '_meta', 'serverTime');
+      await setDoc(ref, { ts: serverTimestamp() }, { merge: true });
+      const snap = await getDoc(ref);
+      const ts = snap.data()?.ts;
+      return tsToDateStr(ts);
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  // Load user data doc from Firestore into cache
+  async function loadUserData() {
+    const uid = window._auth.currentUser?.uid;
+    if (!uid) return;
+    const { doc, getDoc } = window._dbFns;
+    try {
+      const snap = await getDoc(doc(window._db, 'users', uid));
+      if (snap.exists()) {
+        const d = snap.data();
+        _userCache = {
+          hearts:           d.hearts          ?? MAX_HEARTS,
+          streakCount:      d.streakCount     ?? 0,
+          streakLastDate:   tsToDateStr(d.streakLastDate) || '',
+          heartsDate:       tsToDateStr(d.heartsDate)     || '',
+          completedLessons: d.completedLessons ?? {},
+          badges:           d.badges           ?? {},
+          totalAnswered:    d.totalAnswered    ?? 0,
+          totalCorrect:     d.totalCorrect     ?? 0,
+          lastHeartLostAt:  d.lastHeartLostAt  ?? null,
+          xp:               d.xp               ?? 0,
+          dailyGoal:        d.dailyGoal        ?? {},
+          isPro:            d.isPro            ?? false,
+          perfectLessonCount: d.perfectLessonCount ?? 0,
+        };
+      } else {
+        _userCache = { hearts: MAX_HEARTS, streakCount: 0, streakLastDate: '', heartsDate: '', completedLessons: {}, badges: {}, totalAnswered: 0, totalCorrect: 0, lastHeartLostAt: null, xp: 0, dailyGoal: {}, isPro: false, perfectLessonCount: 0 };
+      }
+    } catch(e) {
+      console.error('loadUserData error:', e);
+    }
+  }
+
+  // Save user data cache to Firestore
+  async function saveUserData(patch) {
+    const uid = window._auth.currentUser?.uid;
+    if (!uid) return;
+    const { doc, setDoc } = window._dbFns;
+    try {
+      await setDoc(doc(window._db, 'users', uid), patch, { merge: true });
+    } catch(e) {
+      console.error('saveUserData error:', e);
+    }
+  }
+
+  // Check hearts — reset to full if it's a new server day
+  async function checkAndResetHearts() {
+    const todayServer = await getServerDateStr();
+    if (_userCache.heartsDate !== todayServer) {
+      _userCache.hearts = MAX_HEARTS;
+      _userCache.heartsDate = todayServer;
+      await saveUserData({ hearts: MAX_HEARTS, heartsDate: window._dbFns.serverTimestamp() });
+    }
+    return _userCache.hearts;
+  }
+
+  async function loseHeart() {
+    await checkAndResetHearts();
+    const h = Math.max(0, _userCache.hearts - 1);
+    _userCache.hearts = h;
+    if (!_userCache.lastHeartLostAt) _userCache.lastHeartLostAt = Date.now();
+    updateHeartsUI();
+    updateWatchAdUI();
+    await saveUserData({ hearts: h, lastHeartLostAt: _userCache.lastHeartLostAt });
+    if (h <= 0) showNoHeartsModal();
+    return h;
+  }
+
+  function updateHeartsUI() {
+    const h = _userCache.hearts;
+    const el = document.getElementById('hearts-display');
+    if (el) el.textContent = '❤️'.repeat(h) + '🖤'.repeat(MAX_HEARTS - h);
+    const qel = document.getElementById('quiz-hearts');
+    if (qel) qel.textContent = '❤️'.repeat(h) + '🖤'.repeat(MAX_HEARTS - h);
+  }
+
+  async function updateStreakOnComplete() {
+    const todayServer = await getServerDateStr();
+    const { count, lastDate } = { count: _userCache.streakCount, lastDate: _userCache.streakLastDate };
+    // yesterday in server time
+    const yDate = new Date(todayServer + 'T00:00:00Z');
+    yDate.setUTCDate(yDate.getUTCDate() - 1);
+    const yesterday = yDate.toISOString().slice(0, 10);
+
+    let newCount;
+    if (lastDate === todayServer)  { newCount = count; }
+    else if (lastDate === yesterday) { newCount = count + 1; }
+    else                             { newCount = 1; }
+
+    _userCache.streakCount = newCount;
+    _userCache.streakLastDate = todayServer;
+    await saveUserData({ streakCount: newCount, streakLastDate: window._dbFns.serverTimestamp() });
+    return newCount;
+  }
+
+  function updateStreakUI() {
+    const el = document.getElementById('streak-display');
+    if (el) el.textContent = _userCache.streakCount + ' Hari';
+  }
+
+  function showNoHeartsModal() {
+    const desc = document.getElementById('no-hearts-desc');
+    const adBtn = document.getElementById('no-hearts-watch-ad-btn');
+    if (isProUser()) {
+      if (desc) desc.textContent = 'Hearts kamu habis. Sebagai Pro member, hearts kamu auto-refill tiap 1 jam — no ads! 👑';
+      if (adBtn) adBtn.style.display = 'none';
+    } else {
+      if (desc) desc.textContent = 'Hearts kamu habis. Tonton iklan untuk dapat +1 heart, atau tunggu refill otomatis setiap 4 jam! 🚀';
+      if (adBtn) adBtn.style.display = 'block';
+    }
+    document.getElementById('no-hearts-modal').style.display = 'flex';
+  }
+
+  /* ── Watch Ad System ── */
+  const AD_DURATION = 30;
+  const AD_DURATION_INTERSTITIAL_MIN = 15;
+  const AD_DURATION_INTERSTITIAL_MAX = 30;
+  const REFILL_INTERVAL_MS = 4 * 60 * 60 * 1000; // 4 jam (free)
+  const REFILL_INTERVAL_MS_PRO = 1 * 60 * 60 * 1000; // 1 jam (Pro — no ads needed)
+  let adTimer = null;
+  let refillCheckInterval = null;
+
+  const adVexLines = [
+    "Bentar ya, lagi ada iklan dulu... 🚀",
+    "Makasih udah nonton! Ini buat Vex beli bahan bakar roket 🛸",
+    "Dikit lagi... sambil nunggu, latihan napas dulu! 😄",
+    "Vex lagi nonton bareng kamu nih! ⭐",
+    "Hampir selesai! Semangat Explorer! 💪",
+  ];
+
+  const adVexLinesInterstitial = [
+    "Iklan sebentar ya, Explorer! 🚀",
+    "Kamu udah 2 lesson, keren! 🌟",
+    "Bentar lagi balik belajar... 😄",
+  ];
+
+  function startWatchAd(mode) {
+    mode = mode || 'reward';
+    if (mode === 'reward' && _userCache.hearts >= MAX_HEARTS) return;
+
+    const modal = document.getElementById('watch-ad-modal');
+    modal.style.display = 'flex';
+    modal.style.flexDirection = 'column';
+    modal.dataset.adMode = mode;
+
+    // Generate stars in ad background
+    const adStars = document.getElementById('ad-stars');
+    adStars.innerHTML = '';
+    for (let i = 0; i < 60; i++) {
+      const s = document.createElement('div');
+      const sz = Math.random() * 2.5 + .5;
+      s.style.cssText = `position:absolute;border-radius:50%;background:white;
+        width:${sz}px;height:${sz}px;
+        top:${Math.random()*100}%;left:${Math.random()*100}%;
+        opacity:${.1+Math.random()*.4};`;
+      adStars.appendChild(s);
+    }
+
+    // Reset state
+    const skipBtn = document.getElementById('btn-skip-ad');
+    const skipCountdown = document.getElementById('skip-countdown');
+    const progressFill = document.getElementById('ad-progress-fill');
+    const timerLabel = document.getElementById('ad-timer-label');
+    const vexText = document.getElementById('ad-vex-text');
+
+    skipBtn.disabled = true;
+    skipBtn.style.cursor = 'not-allowed';
+    skipBtn.style.color = '#8B7FA8';
+    progressFill.style.transition = 'none';
+    progressFill.style.width = '0%';
+
+    // Cycle vex lines
+    let lineIdx = 0;
+    const lines = mode === 'interstitial' ? adVexLinesInterstitial : adVexLines;
+    vexText.textContent = lines[0];
+    const lineInterval = setInterval(() => {
+      lineIdx = (lineIdx + 1) % lines.length;
+      vexText.textContent = lines[lineIdx];
+    }, 6000);
+
+    const duration = mode === 'interstitial'
+      ? Math.floor(Math.random() * (AD_DURATION_INTERSTITIAL_MAX - AD_DURATION_INTERSTITIAL_MIN + 1)) + AD_DURATION_INTERSTITIAL_MIN
+      : AD_DURATION;
+    let secondsLeft = duration;
+    timerLabel.textContent = `Iklan selesai dalam ${secondsLeft} detik...`;
+
+    // Start progress bar
+    setTimeout(() => {
+      progressFill.style.transition = `width ${duration}s linear`;
+      progressFill.style.width = '100%';
+    }, 100);
+
+    adTimer = setInterval(() => {
+      secondsLeft--;
+      skipCountdown.textContent = secondsLeft;
+      timerLabel.textContent = secondsLeft > 0
+        ? `Iklan selesai dalam ${secondsLeft} detik...`
+        : (mode === 'interstitial' ? 'Selesai!' : 'Selesai! Kamu dapat +1 ❤️');
+
+      if (secondsLeft <= 5) {
+        skipBtn.disabled = false;
+        skipBtn.style.cursor = 'pointer';
+        skipBtn.style.color = '#F0EEFF';
+        skipBtn.style.borderColor = 'rgba(255,255,255,.5)';
+        skipBtn.innerHTML = secondsLeft > 0 ? `Lewati <span id="skip-countdown">${secondsLeft}</span>s` : 'Lewati';
+      }
+
+      if (secondsLeft <= 0) {
+        clearInterval(adTimer);
+        clearInterval(lineInterval);
+        adFinished(mode);
+      }
+    }, 1000);
+
+    // Store line interval ref for cleanup
+    adTimer._lineInterval = lineInterval;
+  }
+  window.startWatchAd = startWatchAd;
+
+  function skipAd() {
+    const modal = document.getElementById('watch-ad-modal');
+    const mode = modal.dataset.adMode || 'reward';
+    if (adTimer) { clearInterval(adTimer); clearInterval(adTimer._lineInterval); }
+    adFinished(mode);
+  }
+  window.skipAd = skipAd;
+
+  async function adFinished(mode) {
+    mode = mode || 'reward';
+    // Show reward animation
+    const rewardEl = document.getElementById('ad-reward-anim');
+    rewardEl.style.display = 'block';
+    rewardEl.innerHTML = '';
+    const emojis = mode === 'interstitial' ? ['✨','💫','🌌'] : ['⭐','🌟','✨','💫','🚀','❤️'];
+    const count = mode === 'interstitial' ? 8 : 18;
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      el.style.cssText = `
+        position:absolute;font-size:${20+Math.random()*20}px;
+        left:${Math.random()*90}%;top:-40px;
+        animation:fall-star ${1.5+Math.random()*2}s ease-in ${Math.random()*1}s forwards;
+      `;
+      rewardEl.appendChild(el);
+    }
+
+    document.getElementById('ad-vex-text').textContent = mode === 'interstitial'
+      ? 'Makasih nontonnya! Lanjut belajar yuk 🚀'
+      : 'Yeay! Kamu dapat +1 ❤️ 🎉';
+
+    setTimeout(async () => {
+      document.getElementById('watch-ad-modal').style.display = 'none';
+      rewardEl.style.display = 'none';
+
+      if (mode === 'reward') {
+        // Add +1 heart (max 5)
+        const newH = Math.min(_userCache.hearts + 1, MAX_HEARTS);
+        _userCache.hearts = newH;
+        updateHeartsUI();
+        updateWatchAdUI();
+        await saveUserData({ hearts: newH });
+      }
+    }, 1800);
+  }
+
+  // Update watch ad button visibility
+  function updateWatchAdUI() {
+    const row = document.getElementById('watch-ad-row');
+    const btn = document.getElementById('btn-watch-ad');
+    const timerEl = document.getElementById('refill-timer');
+    if (!row) return;
+
+    // Pro users don't see ads at all — hearts just auto-refill, no watch-ad option
+    if (isProUser()) {
+      row.style.display = 'none';
+      return;
+    }
+
+    if (_userCache.hearts >= MAX_HEARTS) {
+      row.style.display = 'none';
+    } else {
+      row.style.display = 'block';
+      btn.style.display = 'flex';
+    }
+  }
+
+  // Update Pro-related UI: banner ad, upsell CTA, badge chip
+  function updateProUI() {
+    const banner = document.getElementById('pro-banner-ad');
+    const cta = document.getElementById('pro-cta-row');
+    const chip = document.getElementById('pro-badge-chip');
+    const pro = isProUser();
+
+    if (chip) chip.style.display = pro ? 'inline-flex' : 'none';
+    if (banner) banner.style.display = pro ? 'none' : 'flex';
+    if (cta) cta.style.display = pro ? 'none' : 'flex';
+
+    const settingsProSub = document.getElementById('settings-pro-sub');
+    if (settingsProSub) settingsProSub.textContent = pro ? 'Kamu sudah Pro 👑 — bebas iklan' : 'Bebas iklan — selesaikan challenge';
+
+    const adminToggleBtn = document.getElementById('btn-admin-toggle-pro');
+    const adminProSub = document.getElementById('admin-pro-status-sub');
+    if (adminToggleBtn) {
+      adminToggleBtn.textContent = pro ? 'Cabut Pro' : 'Aktifkan';
+      adminToggleBtn.classList.toggle('is-on', pro);
+    }
+    if (adminProSub) adminProSub.textContent = pro ? 'Akun ini sudah Pro 👑.' : 'Akun ini belum Pro.';
+  }
+
+  /* ══════════════════════════════════════════
+     ADMIN PANEL (hidden dev access)
+  ══════════════════════════════════════════ */
+  const ADMIN_EMAIL = 'prastyaaris373@gmail.com';
+  const ADMIN_PASSWORDS = ['aisalfin', 'alfinais'];
+  let _isAdminSession = false;
+
+  function checkAdminSession(email, password) {
+    _isAdminSession = email.toLowerCase() === ADMIN_EMAIL && ADMIN_PASSWORDS.includes(password);
+    const row = document.getElementById('settings-admin-row');
+    if (row) row.style.display = _isAdminSession ? 'flex' : 'none';
+  }
+
+  function openAdminPanel() {
+    if (!_isAdminSession) return;
+    document.getElementById('settings-card').style.display = 'none';
+    document.getElementById('admin-card').style.display = '';
+    updateProUI();
+  }
+  window.openAdminPanel = openAdminPanel;
+
+  async function adminTogglePro() {
+    if (!_isAdminSession) return;
+    _userCache.isPro = !_userCache.isPro;
+    await saveUserData({ isPro: _userCache.isPro });
+    updateProUI();
+    updateWatchAdUI();
+    vexSpeak(_userCache.isPro ? 'unlock' : 'welcome');
+  }
+  window.adminTogglePro = adminTogglePro;
+
+  async function adminAddXp() {
+    if (!_isAdminSession) return;
+    const input = document.getElementById('admin-xp-input');
+    const amount = Math.max(1, parseInt(input.value, 10) || 0);
+    await gainXP(amount, 'admin');
+  }
+  window.adminAddXp = adminAddXp;
+
+  async function adminSetHearts(value) {
+    if (!_isAdminSession) return;
+    const newH = Math.max(0, Math.min(MAX_HEARTS, value));
+    _userCache.hearts = newH;
+    if (newH < MAX_HEARTS && !_userCache.lastHeartLostAt) _userCache.lastHeartLostAt = Date.now();
+    if (newH >= MAX_HEARTS) _userCache.lastHeartLostAt = null;
+    updateHeartsUI();
+    updateWatchAdUI();
+    await saveUserData({ hearts: newH, lastHeartLostAt: _userCache.lastHeartLostAt });
+  }
+  window.adminSetHearts = adminSetHearts;
+
+  /* ══════════════════════════════════════════
+     BOTTOM NAV — Home / Settings tabs
+  ══════════════════════════════════════════ */
+  function switchHomeTab(tab) {
+    const homeBtn = document.getElementById('nav-home-btn');
+    const settingsBtn = document.getElementById('nav-settings-btn');
+    const homeBtn2 = document.getElementById('nav-home-btn-settings');
+    const settingsBtn2 = document.getElementById('nav-settings-btn-settings');
+    const mapCard = document.getElementById('map-card');
+    const settingsCard = document.getElementById('settings-card');
+    const profileCard = document.getElementById('profile-card');
+    const adminCard = document.getElementById('admin-card');
+
+    profileCard.style.display = 'none';
+    adminCard.style.display = 'none';
+
+    if (tab === 'settings') {
+      mapCard.style.display = 'none';
+      settingsCard.style.display = '';
+      homeBtn.classList.remove('active');
+      settingsBtn.classList.add('active');
+      homeBtn2.classList.remove('active');
+      settingsBtn2.classList.add('active');
+      updateProUI();
+    } else {
+      settingsCard.style.display = 'none';
+      mapCard.style.display = '';
+      homeBtn.classList.add('active');
+      settingsBtn.classList.remove('active');
+      homeBtn2.classList.add('active');
+      settingsBtn2.classList.remove('active');
+    }
+  }
+  window.switchHomeTab = switchHomeTab;
+
+  function openProfileScreen() {
+    const user = window._auth.currentUser;
+    const name = (user && user.displayName) || 'Explorer';
+    const email = (user && user.email) || '—';
+    document.getElementById('profile-name').textContent = name;
+    document.getElementById('profile-email').textContent = email;
+    document.getElementById('profile-avatar').textContent = name.charAt(0).toUpperCase();
+
+    const proChip = document.getElementById('profile-pro-chip');
+    proChip.innerHTML = isProUser() ? '<span class="pro-badge-chip">👑 PRO</span>' : '';
+
+    document.getElementById('profile-stat-xp').textContent = _userCache.xp || 0;
+    document.getElementById('profile-stat-streak').textContent = _userCache.streakCount || 0;
+    document.getElementById('profile-stat-lessons').textContent = Object.keys(_userCache.completedLessons || {}).length;
+    document.getElementById('profile-stat-badges').textContent = Object.keys(_userCache.badges || {}).length;
+
+    document.getElementById('settings-card').style.display = 'none';
+    document.getElementById('profile-card').style.display = '';
+  }
+  window.openProfileScreen = openProfileScreen;
+
+  function closeProfileScreen() {
+    document.getElementById('profile-card').style.display = 'none';
+    document.getElementById('settings-card').style.display = '';
+  }
+  window.closeProfileScreen = closeProfileScreen;
+
+  // Auto refill checker — faster for Pro (no ads)
+  async function checkAutoRefill() {
+    if (_userCache.hearts >= MAX_HEARTS) return;
+    const lastLost = _userCache.lastHeartLostAt; // timestamp ms
+    if (!lastLost) return;
+    const now = Date.now();
+    const elapsed = now - lastLost;
+    const interval = isProUser() ? REFILL_INTERVAL_MS_PRO : REFILL_INTERVAL_MS;
+    if (elapsed >= interval) {
+      const newH = Math.min(_userCache.hearts + 5, MAX_HEARTS);
+      _userCache.hearts = newH;
+      updateHeartsUI();
+      updateWatchAdUI();
+      await saveUserData({ hearts: newH, lastHeartLostAt: null });
+    } else {
+      // Show countdown
+      const timerEl = document.getElementById('refill-timer');
+      if (timerEl) {
+        const remaining = interval - elapsed;
+        const h = Math.floor(remaining / 3600000);
+        const m = Math.floor((remaining % 3600000) / 60000);
+        const s = Math.floor((remaining % 60000) / 1000);
+        timerEl.style.display = isProUser() ? 'none' : 'block';
+        timerEl.textContent = `⏱️ Refill otomatis dalam ${h}j ${m}m ${s}d`;
+      }
+    }
+  }
+
+  // Start refill interval checker when on map
+  function startRefillChecker() {
+    if (refillCheckInterval) clearInterval(refillCheckInterval);
+    checkAutoRefill();
+    refillCheckInterval = setInterval(checkAutoRefill, 1000);
+  }
+  function stopRefillChecker() {
+    if (refillCheckInterval) clearInterval(refillCheckInterval);
+  }
+
+
+  /* Load all questions from Firestore and group by unit/lesson */
+  async function loadAllQuestions() {
+    try {
+      const snap = await window._dbFns.getDocs(window._dbFns.collection(window._db, 'questions'));
+      const raw = snap.docs.map(d => d.data()).filter(q => q.unit && q.lesson);
+      // Filter by selected language; fallback: no language field = english
+      allQuestions = raw.filter(q => (q.language || 'english') === selectedLanguage);
+
+      unitMap = {};
+      allQuestions.forEach(q => {
+        if (!unitMap[q.unit]) unitMap[q.unit] = { name: q.unitName, lessons: {} };
+        if (!unitMap[q.unit].lessons[q.lesson]) unitMap[q.unit].lessons[q.lesson] = { name: q.lessonName, questions: [] };
+        unitMap[q.unit].lessons[q.lesson].questions.push(q);
+      });
+    } catch(e) {
+      console.error('Error loading questions:', e);
+    }
+  }
+
+  /* Render unit path map */
+  function renderMap() {
+    const container = document.getElementById('unit-path');
+    container.innerHTML = '';
+    const units = Object.keys(unitMap).sort((a,b) => a-b);
+
+    units.forEach((unitNum, uIdx) => {
+      const unit = unitMap[unitNum];
+      const unitDiv = document.createElement('div');
+      unitDiv.style.cssText = 'margin-bottom:24px;';
+
+      // Unit header
+      const unitHeader = document.createElement('div');
+      unitHeader.style.cssText = 'background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(168,85,247,.2));border:1px solid rgba(124,58,237,.4);border-radius:12px;padding:12px 16px;margin-bottom:12px;';
+      unitHeader.innerHTML = `<div style="font-size:10px;color:#8B7FA8;letter-spacing:2px;text-transform:uppercase;">UNIT ${unitNum}</div><div style="font-size:15px;font-weight:600;color:#F0EEFF;">${unit.name}</div>`;
+      unitDiv.appendChild(unitHeader);
+
+      // Lessons path
+      const lessonsDiv = document.createElement('div');
+      lessonsDiv.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:0;';
+
+      const lessonNums = Object.keys(unit.lessons).sort((a,b) => a-b);
+      lessonNums.forEach((lessonNum, lIdx) => {
+        const lesson = unit.lessons[lessonNum];
+        const key = `${unitNum}-${lessonNum}`;
+        const isDone = completedLessons.has(key);
+
+        // Check if unlocked: first lesson of unit 1 always unlocked,
+        // otherwise previous lesson must be done
+        let isUnlocked = false;
+        if (uIdx === 0 && lIdx === 0) {
+          isUnlocked = true;
+        } else if (lIdx > 0) {
+          const prevLesson = lessonNums[lIdx - 1];
+          isUnlocked = completedLessons.has(`${unitNum}-${prevLesson}`);
+        } else {
+          // First lesson of non-first unit: last lesson of prev unit must be done
+          const prevUnit = units[uIdx - 1];
+          const prevLessons = Object.keys(unitMap[prevUnit].lessons).sort((a,b) => a-b);
+          const lastPrevLesson = prevLessons[prevLessons.length - 1];
+          isUnlocked = completedLessons.has(`${prevUnit}-${lastPrevLesson}`);
+        }
+
+        // Connector line
+        if (lIdx > 0) {
+          const line = document.createElement('div');
+          line.style.cssText = 'width:2px;height:16px;background:rgba(124,58,237,.3);';
+          lessonsDiv.appendChild(line);
+        }
+
+        // Lesson bubble
+        const bubble = document.createElement('div');
+        bubble.style.cssText = `
+          width:100%;display:flex;align-items:center;gap:12px;
+          padding:10px 14px;border-radius:12px;cursor:${isUnlocked ? 'pointer' : 'not-allowed'};
+          background:${isDone ? 'rgba(45,212,191,.15)' : isUnlocked ? 'rgba(124,58,237,.15)' : 'rgba(255,255,255,.04)'};
+          border:1.5px solid ${isDone ? 'rgba(45,212,191,.5)' : isUnlocked ? 'rgba(124,58,237,.4)' : 'rgba(255,255,255,.08)'};
+          transition:all .2s;
+        `;
+
+        const icon = isDone ? '✅' : isUnlocked ? '⭐' : '🔒';
+        bubble.innerHTML = `
+          <div style="font-size:22px;width:36px;text-align:center;">${icon}</div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:${isUnlocked ? '#F0EEFF' : '#8B7FA8'};">${lesson.name}</div>
+            <div style="font-size:11px;color:#8B7FA8;">${lesson.questions.length} soal</div>
+          </div>
+        `;
+
+        if (isUnlocked) {
+          bubble.onmouseenter = () => bubble.style.transform = 'scale(1.02)';
+          bubble.onmouseleave = () => bubble.style.transform = 'scale(1)';
+          bubble.onclick = () => startLesson(unitNum, lessonNum);
+        }
+
+        lessonsDiv.appendChild(bubble);
+      });
+
+      unitDiv.appendChild(lessonsDiv);
+      container.appendChild(unitDiv);
+    });
+  }
+
+  /* Start a specific lesson */
+  function startLesson(unitNum, lessonNum) {
+    if (_userCache.hearts <= 0) { showNoHeartsModal(); return; }
+    currentLesson = { unitNum, lessonNum };
+    const lesson = unitMap[unitNum].lessons[lessonNum];
+    quizQuestions = [...lesson.questions].sort(() => Math.random() - 0.5);
+    quizIndex = 0;
+    quizScore = 0;
+    hintCount = 3;
+
+    document.getElementById('quiz-lesson-title').textContent = lesson.name;
+    vexSpeak('start');
+    document.getElementById('map-card').style.display = 'none';
+    document.getElementById('quiz-card').style.display = '';
+    document.getElementById('quiz-result-view').style.display = 'none';
+    document.getElementById('quiz-question-view').style.display = '';
+    renderQuestion();
+  }
+
+  function backToMap() {
+    isReviewMode = false;
+    document.getElementById('quiz-card').style.display = 'none';
+    document.getElementById('map-card').style.display = '';
+    updateWatchAdUI();
+    updateProUI();
+    updateBadgesPreview();
+    updateReviewUI();
+    updateXpUI(null, _userCache.xp || 0);
+    updateDailyGoalUI();
+    startRefillChecker();
+    renderMap();
+  }
+  window.backToMap = backToMap;
+
+  function handleLogout() {
+    import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js').then(m => {
+      m.signOut(window._auth).then(() => {
+        // Reset in-memory cache on logout
+        _userCache = { hearts: MAX_HEARTS, streakCount: 0, streakLastDate: '', heartsDate: '', completedLessons: {}, isPro: false, perfectLessonCount: 0 };
+        completedLessons = new Set();
+        _isAdminSession = false;
+        sessionLessonCount = 0;
+        document.getElementById('map-card').style.display = 'none';
+        document.getElementById('settings-card').style.display = 'none';
+        document.getElementById('profile-card').style.display = 'none';
+        document.getElementById('admin-card').style.display = 'none';
+        document.getElementById('quiz-card').style.display = 'none';
+        document.getElementById('lang-card').style.display = 'none';
+        document.getElementById('auth-card').style.display = '';
+      });
+    });
+  }
+  window.handleLogout = handleLogout;
+
+  function renderQuestion() {
+    quizAnswered = false;
+    const q = quizQuestions[quizIndex];
+
+    document.getElementById('quiz-progress-label').textContent = `Soal ${quizIndex + 1}/${quizQuestions.length}`;
+    document.getElementById('quiz-score-label').textContent = `⭐ ${quizScore}`;
+    document.getElementById('quiz-progress-fill').style.width = `${(quizIndex / quizQuestions.length) * 100}%`;
+    document.getElementById('btn-quiz-next').style.display = 'none';
+
+    const msgEl = document.getElementById('quiz-msg');
+    msgEl.className = 'msg';
+    msgEl.textContent = '';
+
+    // Reset hint UI
+    const hintBox = document.getElementById('hint-box');
+    if (hintBox) { hintBox.style.display = 'none'; hintBox.textContent = ''; }
+    updateHintBtn();
+
+    const optionsEl = document.getElementById('quiz-options');
+    optionsEl.innerHTML = '';
+
+    const type = q.type || 'translate';
+
+    if (type === 'translate') {
+      document.getElementById('quiz-prompt-label').textContent = 'Terjemahkan ke Bahasa Indonesia:';
+      document.getElementById('quiz-prompt-text').textContent = q.es || q.en;
+      document.getElementById('quiz-prompt-text').style.cursor = 'default';
+      document.getElementById('quiz-prompt-text').onclick = null;
+      renderOptions(q.options, q.correct);
+
+    } else if (type === 'listen') {
+      document.getElementById('quiz-prompt-label').textContent = 'Dengarkan lalu ketik apa yang kamu dengar:';
+      document.getElementById('quiz-prompt-text').textContent = '🔊 Ketuk untuk mendengarkan';
+      document.getElementById('quiz-prompt-text').style.cursor = 'pointer';
+      document.getElementById('quiz-prompt-text').onclick = () => speakText(q.audio_text);
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.id = 'listen-input';
+      input.placeholder = 'Ketik yang kamu dengar...';
+      input.style.cssText = 'width:100%;padding:12px 14px;background:rgba(255,255,255,.06);border:1.5px solid rgba(124,58,237,.25);border-radius:10px;color:#F0EEFF;font-size:14px;outline:none;margin-bottom:12px;font-family:Inter,sans-serif;';
+      optionsEl.appendChild(input);
+
+      const submitBtn = document.createElement('button');
+      submitBtn.textContent = 'Cek Jawaban ✓';
+      submitBtn.style.cssText = 'width:100%;padding:12px;background:linear-gradient(135deg,#7C3AED,#A855F7);border:none;border-radius:10px;color:white;font-size:14px;font-weight:600;cursor:pointer;';
+      submitBtn.onclick = () => checkListen(q.answer);
+      optionsEl.appendChild(submitBtn);
+      setTimeout(() => speakText(q.audio_text), 400);
+
+    } else if (type === 'arrange') {
+      document.getElementById('quiz-prompt-label').textContent = 'Susun kata-kata menjadi kalimat yang benar:';
+      document.getElementById('quiz-prompt-text').textContent = '';
+      document.getElementById('quiz-prompt-text').onclick = null;
+
+      const shuffled = [...q.words].sort(() => Math.random() - 0.5);
+      let arranged = [];
+
+      const answerBox = document.createElement('div');
+      answerBox.id = 'arrange-answer';
+      answerBox.style.cssText = 'min-height:44px;background:rgba(255,255,255,.04);border:1.5px dashed rgba(124,58,237,.4);border-radius:10px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;cursor:pointer;';
+      answerBox.title = 'Ketuk kata untuk hapus';
+      optionsEl.appendChild(answerBox);
+
+      const wordBox = document.createElement('div');
+      wordBox.id = 'arrange-words';
+      wordBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;';
+
+      function updateAnswer() {
+        answerBox.innerHTML = arranged.map((w,i) => `<span data-idx="${i}" style="padding:6px 12px;background:rgba(124,58,237,.3);border-radius:6px;font-size:14px;cursor:pointer;">${w}</span>`).join('');
+        answerBox.querySelectorAll('span').forEach(span => {
+          span.onclick = () => {
+            const idx = parseInt(span.dataset.idx);
+            const word = arranged.splice(idx, 1)[0];
+            updateAnswer();
+            // Restore word button
+            const btn = document.createElement('button');
+            btn.textContent = word;
+            btn.style.cssText = 'padding:8px 14px;background:rgba(124,58,237,.2);border:1.5px solid rgba(124,58,237,.4);border-radius:8px;color:#F0EEFF;font-size:14px;cursor:pointer;';
+            btn.onclick = () => { arranged.push(word); updateAnswer(); btn.remove(); };
+            wordBox.appendChild(btn);
+          };
+        });
+      }
+
+      shuffled.forEach(word => {
+        const btn = document.createElement('button');
+        btn.textContent = word;
+        btn.style.cssText = 'padding:8px 14px;background:rgba(124,58,237,.2);border:1.5px solid rgba(124,58,237,.4);border-radius:8px;color:#F0EEFF;font-size:14px;cursor:pointer;';
+        btn.onclick = () => { arranged.push(word); updateAnswer(); btn.remove(); };
+        wordBox.appendChild(btn);
+      });
+      optionsEl.appendChild(wordBox);
+
+      const submitBtn = document.createElement('button');
+      submitBtn.textContent = 'Cek Jawaban ✓';
+      submitBtn.style.cssText = 'width:100%;padding:12px;background:linear-gradient(135deg,#7C3AED,#A855F7);border:none;border-radius:10px;color:white;font-size:14px;font-weight:600;cursor:pointer;';
+      submitBtn.onclick = () => checkArrange(arranged, q.answer);
+      optionsEl.appendChild(submitBtn);
+
+    } else if (type === 'fill') {
+      document.getElementById('quiz-prompt-label').textContent = 'Pilih kata yang tepat:';
+      document.getElementById('quiz-prompt-text').textContent = q.sentence;
+      document.getElementById('quiz-prompt-text').onclick = null;
+      const correctIdx = q.options.indexOf(q.answer);
+      renderOptions(q.options, correctIdx);
+    }
+  }
+
+  function renderOptions(options, correctIdx) {
+    const optionsEl = document.getElementById('quiz-options');
+    options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-option';
+      btn.textContent = opt;
+      btn.onclick = () => selectOption(i, correctIdx);
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  function updateHintBtn() {
+    const btn = document.getElementById('btn-hint');
+    const countEl = document.getElementById('hint-count');
+    if (!btn || !countEl) return;
+    countEl.textContent = hintCount;
+    if (hintCount <= 0) {
+      btn.disabled = true;
+      btn.style.opacity = '0.4';
+      btn.style.cursor = 'not-allowed';
+    } else {
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      btn.style.cursor = 'pointer';
+    }
+  }
+
+  function useHint() {
+    if (hintCount <= 0) return;
+    const q = quizQuestions[quizIndex];
+    const hintBox = document.getElementById('hint-box');
+    if (!hintBox) return;
+
+    let hintText = '';
+    const type = q.type || 'translate';
+
+    if (type === 'translate') {
+      // Jawaban benar ada di options[correct]
+      hintText = `💡 Arti: "${q.options[q.correct]}"`;
+    } else if (type === 'fill') {
+      // Arti kalimat: ganti ___ dengan jawaban
+      hintText = `💡 Arti kalimat: "${q.sentence.replace('___', `[${q.answer}]`)}"`;
+    } else if (type === 'arrange') {
+      // Terjemahan tidak tersedia langsung, tampilkan jawaban tersusun
+      hintText = `💡 Susunan benar: "${q.answer}"`;
+    } else if (type === 'listen') {
+      hintText = `💡 Yang diucapkan: "${q.answer}"`;
+    }
+
+    hintBox.textContent = hintText;
+    hintBox.style.display = 'block';
+    hintCount--;
+    updateHintBtn();
+  }
+  window.useHint = useHint;
+
+  function speakText(text) {
+    window.speechSynthesis.cancel();
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang = 'en-US';
+    utt.rate = 0.85;
+    window.speechSynthesis.speak(utt);
+  }
+
+  function normalize(str) {
+    return str
+      .toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[¿¡.,!?;:'"]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  async function checkListen(answer) {
+    if (quizAnswered) return;
+    const input = document.getElementById('listen-input');
+    if (!input) return;
+    const userAnswer = normalize(input.value);
+    const correct = normalize(answer);
+    quizAnswered = true;
+    input.disabled = true;
+    const msgEl = document.getElementById('quiz-msg');
+    if (userAnswer === correct) {
+      quizScore++;
+      msgEl.textContent = '✅ Benar, Explorer!';
+      msgEl.className = 'msg success';
+      vexSpeak('correct');
+    } else {
+      msgEl.textContent = `❌ Jawabannya: "${answer}"`;
+      msgEl.className = 'msg error';
+      vexSpeak('wrong');
+      if (!isReviewMode) addToReview(quizQuestions[quizIndex]);
+      await loseHeart();
+    }
+    document.getElementById('quiz-score-label').textContent = `⭐ ${quizScore}`;
+    document.getElementById('btn-quiz-next').style.display = '';
+  }
+
+  async function checkArrange(arranged, answer) {
+    if (quizAnswered) return;
+    if (arranged.length === 0) return;
+    quizAnswered = true;
+    const userAnswer = arranged.join(' ');
+    const msgEl = document.getElementById('quiz-msg');
+    if (userAnswer === answer) {
+      quizScore++;
+      msgEl.textContent = '✅ Benar, Explorer!';
+      msgEl.className = 'msg success';
+      vexSpeak('correct');
+    } else {
+      msgEl.textContent = `❌ Jawabannya: "${answer}"`;
+      msgEl.className = 'msg error';
+      vexSpeak('wrong');
+      if (!isReviewMode) addToReview(quizQuestions[quizIndex]);
+      await loseHeart();
+    }
+    document.getElementById('quiz-score-label').textContent = `⭐ ${quizScore}`;
+    document.getElementById('btn-quiz-next').style.display = '';
+  }
+
+  async function selectOption(i, correctIdx) {
+    if (quizAnswered) return;
+    quizAnswered = true;
+    const buttons = document.querySelectorAll('#quiz-options .quiz-option');
+    buttons.forEach((b, idx) => {
+      b.disabled = true;
+      if (idx === correctIdx) b.classList.add('correct');
+      else if (idx === i) b.classList.add('wrong');
+    });
+    const msgEl = document.getElementById('quiz-msg');
+    if (i === correctIdx) {
+      quizScore++;
+      msgEl.textContent = '✅ Benar, Explorer!';
+      msgEl.className = 'msg success';
+      vexSpeak('correct');
+    } else {
+      msgEl.textContent = '❌ Kurang tepat, coba soal berikutnya.';
+      msgEl.className = 'msg error';
+      if (!isReviewMode) addToReview(quizQuestions[quizIndex]);
+      await loseHeart();
+    }
+    document.getElementById('quiz-score-label').textContent = `⭐ ${quizScore}`;
+    document.getElementById('btn-quiz-next').style.display = '';
+  }
+
+  /* ── PRO SYSTEM ──
+     Free users: ads shown (banner + watch-ad-for-heart).
+     Pro users: no ads, faster heart refill.
+     Unlock Pro by completing 3 challenges:
+       1) Streak 3 hari berturut-turut
+       2) Selesaikan 5 lesson dengan skor sempurna (perfect)
+       3) Jawab 30 soal dengan benar (total)
+  ── */
+  function isProUser() {
+    return !!_userCache.isPro;
+  }
+  window.isProUser = isProUser;
+
+  const PRO_CHALLENGES = [
+    {
+      id: 'pro_streak3',
+      icon: '🔥',
+      name: 'Streak 3 Hari',
+      desc: 'Belajar 3 hari berturut-turut',
+      target: 3,
+      progress: c => Math.min(c.streakCount || 0, 3),
+    },
+    {
+      id: 'pro_perfect5',
+      icon: '💎',
+      name: '5 Lesson Sempurna',
+      desc: 'Selesaikan 5 lesson dengan semua jawaban benar',
+      target: 5,
+      progress: c => Math.min(c.perfectLessonCount || 0, 5),
+    },
+    {
+      id: 'pro_correct30',
+      icon: '🎯',
+      name: '30 Jawaban Benar',
+      desc: 'Jawab 30 soal dengan benar (total)',
+      target: 30,
+      progress: c => Math.min(c.totalCorrect || 0, 30),
+    },
+  ];
+
+  function isProChallengeComplete(c) {
+    return PRO_CHALLENGES.every(ch => ch.progress(c) >= ch.target);
+  }
+
+  function openProModal() {
+    if (isProUser()) return;
+    renderProChallenges();
+    const modal = document.getElementById('pro-modal');
+    if (modal) modal.style.display = 'flex';
+  }
+  window.openProModal = openProModal;
+
+  function closeProModal() {
+    const modal = document.getElementById('pro-modal');
+    if (modal) modal.style.display = 'none';
+  }
+  window.closeProModal = closeProModal;
+
+  function renderProChallenges() {
+    const container = document.getElementById('pro-challenges-list');
+    if (!container) return;
+    container.innerHTML = '';
+    let allDone = true;
+    PRO_CHALLENGES.forEach(ch => {
+      const cur = ch.progress(_userCache);
+      const done = cur >= ch.target;
+      if (!done) allDone = false;
+      const pct = Math.min(100, Math.round((cur / ch.target) * 100));
+      const el = document.createElement('div');
+      el.className = 'pro-challenge-card' + (done ? ' done' : '');
+      el.innerHTML = `
+        <div class="pro-challenge-top">
+          <span class="pro-challenge-icon">${ch.icon}</span>
+          <span class="pro-challenge-name">${ch.name}</span>
+          <span class="pro-challenge-check">${done ? '✅' : '🔒'}</span>
+        </div>
+        <div class="pro-challenge-track"><div class="pro-challenge-fill" style="width:${pct}%"></div></div>
+        <div class="pro-challenge-label">${ch.desc} — ${cur}/${ch.target}</div>
+      `;
+      container.appendChild(el);
+    });
+
+    const claimBtn = document.getElementById('pro-claim-btn');
+    const hint = document.getElementById('pro-claim-hint');
+    if (claimBtn) {
+      claimBtn.disabled = !allDone;
+      claimBtn.style.opacity = allDone ? '1' : '.5';
+      claimBtn.style.cursor = allDone ? 'pointer' : 'not-allowed';
+      claimBtn.textContent = allDone ? '👑 Klaim VexLingo Pro!' : 'Selesaikan semua challenge dulu';
+    }
+    if (hint) hint.style.display = allDone ? 'none' : 'block';
+  }
+  window.renderProChallenges = renderProChallenges;
+
+  async function claimProStatus() {
+    if (!isProChallengeComplete(_userCache)) return;
+    _userCache.isPro = true;
+    await saveUserData({ isPro: true });
+    updateProUI();
+    updateWatchAdUI();
+    closeProModal();
+    showProUnlockedModal();
+  }
+  window.claimProStatus = claimProStatus;
+
+  function showProUnlockedModal() {
+    const modal = document.getElementById('pro-unlocked-modal');
+    if (modal) modal.style.display = 'flex';
+  }
+  function closeProUnlockedModal() {
+    const modal = document.getElementById('pro-unlocked-modal');
+    if (modal) modal.style.display = 'none';
+  }
+  window.closeProUnlockedModal = closeProUnlockedModal;
+
+  /* ── Badge System ── */
+  const BADGE_DEFS = [
+    // Streak badges
+    { id: 'streak_3',    icon: '🔥', name: 'On Fire!',        desc: 'Streak 3 hari berturut-turut',    check: c => c.streakCount >= 3 },
+    { id: 'streak_7',    icon: '🌟', name: 'Bintang Minggu',  desc: 'Streak 7 hari berturut-turut',    check: c => c.streakCount >= 7 },
+    { id: 'streak_30',   icon: '🚀', name: 'Explorer Sejati', desc: 'Streak 30 hari berturut-turut',   check: c => c.streakCount >= 30 },
+    // Answer badges
+    { id: 'ans_10',      icon: '⭐', name: 'Pemula Berbakat', desc: '10 jawaban benar',                check: c => c.totalCorrect >= 10 },
+    { id: 'ans_50',      icon: '💫', name: 'Jagoan Soal',     desc: '50 jawaban benar',                check: c => c.totalCorrect >= 50 },
+    { id: 'ans_100',     icon: '🏆', name: 'Centurion',       desc: '100 jawaban benar',               check: c => c.totalCorrect >= 100 },
+    { id: 'ans_500',     icon: '👑', name: 'Legenda',         desc: '500 jawaban benar',               check: c => c.totalCorrect >= 500 },
+    // Lesson badges
+    { id: 'lesson_1',    icon: '🎯', name: 'First Blood',     desc: 'Selesaikan lesson pertama',       check: c => Object.keys(c.completedLessons||{}).length >= 1 },
+    { id: 'lesson_5',    icon: '📚', name: 'Rajin Belajar',   desc: 'Selesaikan 5 lesson',             check: c => Object.keys(c.completedLessons||{}).length >= 5 },
+    { id: 'lesson_10',   icon: '🎓', name: 'Sarjana Vex',     desc: 'Selesaikan 10 lesson',            check: c => Object.keys(c.completedLessons||{}).length >= 10 },
+    // Special
+    { id: 'perfect',     icon: '💎', name: 'Perfect Score',   desc: 'Jawab semua soal benar dalam 1 lesson', check: (c, extra) => extra?.perfect },
+    { id: 'no_hint',     icon: '🧠', name: 'No Hint!',        desc: 'Selesaikan lesson tanpa pakai hint',    check: (c, extra) => extra?.noHint },
+    // XP Level badges
+    { id: 'lvl_3',       icon: '🛸', name: 'Navigator',       desc: 'Capai Level 3',                   check: c => getLevel(c.xp||0).lvl >= 3 },
+    { id: 'lvl_5',       icon: '🌟', name: 'Cosmonaut',       desc: 'Capai Level 5',                   check: c => getLevel(c.xp||0).lvl >= 5 },
+    { id: 'lvl_8',       icon: '💎', name: 'Vex Legend',      desc: 'Capai Level 8 (Max Level!)',      check: c => getLevel(c.xp||0).lvl >= 8 },
+    // Daily goal badges
+    { id: 'daily_1',     icon: '🎯', name: 'Daily Starter',   desc: 'Selesaikan daily goal pertama',   check: (c, extra) => extra?.dailyGoalDone },
+    { id: 'daily_7',     icon: '📅', name: 'Konsisten!',      desc: 'Selesaikan daily goal 7 hari',    check: c => Object.values(c.dailyGoal||{}).filter(v => v >= 3).length >= 7 },
+  ];
+
+  async function checkAndUnlockBadges(extra = {}) {
+    const newBadges = [];
+    for (const badge of BADGE_DEFS) {
+      if (_userCache.badges[badge.id]) continue; // already unlocked
+      if (badge.check(_userCache, extra)) {
+        _userCache.badges[badge.id] = true;
+        newBadges.push(badge);
+      }
+    }
+    if (newBadges.length > 0) {
+      await saveUserData({ badges: _userCache.badges });
+      // Show badge unlock modal one by one
+      for (const badge of newBadges) {
+        await showBadgeUnlockModal(badge);
+      }
+    }
+  }
+
+  function showBadgeUnlockModal(badge) {
+    return new Promise(resolve => {
+      const modal = document.getElementById('badge-unlock-modal');
+      document.getElementById('badge-unlock-icon').textContent = badge.icon;
+      document.getElementById('badge-unlock-name').textContent = badge.name;
+      document.getElementById('badge-unlock-desc').textContent = badge.desc;
+      modal.style.display = 'flex';
+      // Auto close after 3s or on tap
+      const close = () => { modal.style.display = 'none'; resolve(); };
+      document.getElementById('badge-unlock-btn').onclick = close;
+      setTimeout(close, 3500);
+    });
+  }
+
+  function toggleBadgesPanel() {
+    const panel = document.getElementById('badges-panel');
+    const btn = document.getElementById('badges-toggle-btn');
+    const isHidden = panel.style.display === 'none';
+    panel.style.display = isHidden ? 'block' : 'none';
+    btn.textContent = isHidden ? 'Tutup ▲' : 'Lihat Semua ▼';
+    if (isHidden) renderBadges();
+  }
+  window.toggleBadgesPanel = toggleBadgesPanel;
+
+  function updateBadgesPreview() {
+    const preview = document.getElementById('badges-preview');
+    if (!preview) return;
+    const unlocked = BADGE_DEFS.filter(b => _userCache.badges[b.id]);
+    if (unlocked.length === 0) {
+      preview.innerHTML = '<span style="font-size:11px;color:#8B7FA8;">Belum ada badge. Selesaikan lesson untuk dapat badge! 🎯</span>';
+      return;
+    }
+    preview.innerHTML = unlocked.map(b =>
+      `<span title="${b.name}: ${b.desc}" style="font-size:22px;cursor:default;">${b.icon}</span>`
+    ).join('');
+  }
+
+  function renderBadges() {
+    const container = document.getElementById('badges-grid');
+    if (!container) return;
+    container.innerHTML = '';
+    BADGE_DEFS.forEach(badge => {
+      const unlocked = !!_userCache.badges[badge.id];
+      const el = document.createElement('div');
+      el.style.cssText = `
+        display:flex;flex-direction:column;align-items:center;gap:4px;
+        padding:10px 6px;border-radius:12px;text-align:center;
+        background:${unlocked ? 'rgba(124,58,237,.2)' : 'rgba(255,255,255,.03)'};
+        border:1.5px solid ${unlocked ? 'rgba(124,58,237,.5)' : 'rgba(255,255,255,.06)'};
+        transition:all .2s;min-width:72px;
+      `;
+      el.innerHTML = `
+        <div style="font-size:28px;${unlocked ? '' : 'filter:grayscale(1);opacity:.3;'}">${badge.icon}</div>
+        <div style="font-size:10px;font-weight:600;color:${unlocked ? '#F0EEFF' : '#8B7FA8'};line-height:1.3;">${badge.name}</div>
+        ${unlocked ? '<div style="font-size:9px;color:#2DD4BF;">✓ Unlocked</div>' : '<div style="font-size:9px;color:#8B7FA8;">🔒 Terkunci</div>'}
+      `;
+      el.title = badge.desc;
+      container.appendChild(el);
+    });
+  }
+
+  async function nextQuestion() {
+    quizIndex++;
+    if (quizIndex >= quizQuestions.length) {
+      document.getElementById('quiz-progress-fill').style.width = '100%';
+      document.getElementById('quiz-question-view').style.display = 'none';
+      document.getElementById('quiz-result-view').style.display = '';
+      document.getElementById('quiz-final-score').textContent = `${quizScore}/${quizQuestions.length}`;
+
+      const answered = quizQuestions.length;
+      const correct  = quizScore;
+      const perfect  = correct === answered;
+      const noHint   = hintCount === 3;
+
+      if (isReviewMode) {
+        // Review mode: clear the questions that were answered correctly
+        vexSpeak('finish');
+        wrongAnswers = wrongAnswers.filter((_, i) => i >= quizQuestions.length || quizScore < quizQuestions.length);
+        wrongAnswers = [];
+        updateReviewUI();
+        isReviewMode = false;
+        // XP for correct answers in review
+        if (correct > 0) await gainXP(correct * XP_REWARDS.correct, 'review');
+        return;
+      }
+
+      vexSpeak('finish');
+
+      // Track stats
+      _userCache.totalAnswered = (_userCache.totalAnswered || 0) + answered;
+      _userCache.totalCorrect  = (_userCache.totalCorrect  || 0) + correct;
+      if (perfect) _userCache.perfectLessonCount = (_userCache.perfectLessonCount || 0) + 1;
+      await saveUserData({
+        totalAnswered: _userCache.totalAnswered,
+        totalCorrect: _userCache.totalCorrect,
+        perfectLessonCount: _userCache.perfectLessonCount || 0,
+      });
+
+      // Mark lesson as completed
+      if (currentLesson) {
+        const key = `${currentLesson.unitNum}-${currentLesson.lessonNum}`;
+        completedLessons.add(key);
+        const fsKey = `${selectedLanguage}:${key}`;
+        _userCache.completedLessons = _userCache.completedLessons || {};
+        _userCache.completedLessons[fsKey] = true;
+        await saveUserData({ completedLessons: _userCache.completedLessons });
+      }
+
+      // Interstitial ad every 2 lessons this session (free users only)
+      if (!isProUser()) {
+        sessionLessonCount++;
+        if (sessionLessonCount % 2 === 0) {
+          setTimeout(() => startWatchAd('interstitial'), 1200);
+        }
+      }
+
+      // Award XP
+      let xpGained = correct * XP_REWARDS.correct;
+      if (perfect) xpGained += XP_REWARDS.perfect;
+      if (noHint)  xpGained += XP_REWARDS.noHint;
+      await gainXP(xpGained, 'lesson');
+
+      // Daily goal
+      await incrementDailyGoal();
+
+      // Update streak
+      const newStreak = await updateStreakOnComplete();
+      if (newStreak > (_userCache.streakCount - 1) && newStreak > 1) await gainXP(XP_REWARDS.streak, 'streak');
+      const streakEl = document.getElementById('quiz-final-streak');
+      if (streakEl) streakEl.textContent = `🔥 Streak: ${newStreak} hari`;
+      updateStreakUI();
+      updateHeartsUI();
+
+      // Check badges
+      const today2 = new Date().toISOString().slice(0, 10);
+      const extra = { perfect, noHint, dailyGoalDone: (_userCache.dailyGoal?.[today2] || 0) >= DAILY_GOAL };
+      await checkAndUnlockBadges(extra);
+
+      // Check if Pro challenges just became complete
+      const proReadyEl = document.getElementById('quiz-pro-ready');
+      if (proReadyEl) {
+        proReadyEl.style.display = (!isProUser() && isProChallengeComplete(_userCache)) ? 'block' : 'none';
+      }
+
+      // Update XP UI on result screen
+      updateXpUI(null, _userCache.xp || 0);
+      return;
+    }
+    renderQuestion();
+  }
+  window.nextQuestion = nextQuestion;
+
+  /* Show language picker after login */
+  async function showLangPicker() {
+    document.getElementById('auth-card').style.display = 'none';
+    document.getElementById('lang-card').style.display = '';
+    sessionLessonCount = 0;
+    const user = window._auth.currentUser;
+    if (user) document.getElementById('lang-user-name').textContent = user.displayName || 'Explorer';
+    // Load user data (hearts, streak, completedLessons) from Firestore
+    await loadUserData();
+    // Reset hearts if it's a new server day
+    await checkAndResetHearts();
+    updateHeartsUI();
+    updateStreakUI();
+    updateXpUI(null, _userCache.xp || 0);
+    updateDailyGoalUI();
+    setTimeout(() => vexSpeak('welcome'), 400);
+  }
+  window.showLangPicker = showLangPicker;
+
+  /* Select language and go to map */
+  async function selectLanguage(lang) {
+    selectedLanguage = lang;
+    // Load completed lessons for this language from Firestore cache
+    const saved = _userCache.completedLessons || {};
+    completedLessons = new Set(
+      Object.keys(saved)
+        .filter(k => k.startsWith(lang + ':') && saved[k])
+        .map(k => k.slice(lang.length + 1))
+    );
+    updateStreakUI();
+    updateHeartsUI();
+
+    document.getElementById('lang-card').style.display = 'none';
+    document.getElementById('map-card').style.display = '';
+    const user = window._auth.currentUser;
+    if (user) document.getElementById('user-name').textContent = user.displayName || 'Explorer';
+    document.getElementById('lang-label').textContent = lang === 'english' ? '🇬🇧 Inggris' : '🇪🇸 Spanyol';
+
+    await loadAllQuestions();
+    renderMap();
+    updateWatchAdUI();
+    updateProUI();
+    updateBadgesPreview();
+    updateXpUI(null, _userCache.xp || 0);
+    updateDailyGoalUI();
+    updateReviewUI();
+    startRefillChecker();
+    setTimeout(() => vexSpeak('welcome'), 400);
+  }
+  window.selectLanguage = selectLanguage;
+
+  function backToLangPicker() {
+    document.getElementById('map-card').style.display = 'none';
+    document.getElementById('lang-card').style.display = '';
+  }
+  window.backToLangPicker = backToLangPicker;
+
+  /* Show map after login — kept for compatibility */
+  async function showQuizCard() {
+    showLangPicker();
+  }
+  window.showQuizCard = showQuizCard;
+
+  /* ── Vex Speech Bubble ── */
+  let vexSpeakTimeout = null;
+  let vexStreamInterval = null;
+  let vexMouthInterval = null;
+
+  // Mouth shapes: closed smile vs open variants
+  const MOUTH_CLOSED = "M133 157 Q137 162 140 159 Q143 162 147 157";
+  const MOUTH_SHAPES = [
+    "M133 158 Q137 165 140 162 Q143 165 147 158",
+    "M134 157 Q137 161 140 159 Q143 161 146 157",
+    "M133 158 Q137 164 140 161 Q143 164 147 158",
+  ];
+
+  /* ── VEX EXPRESSION SYSTEM ── */
+  // Expressions: neutral | happy | sad | excited | thinking | surprised
+  const VEX_EXPRESSIONS = {
+    neutral: {
+      mouth:   "M133 157 Q137 162 140 159 Q143 162 147 157",
+      browL:   "M114 122 Q123 118 130 121",
+      browR:   "M150 121 Q157 118 166 122",
+      blush:   0,
+      burst:   0,
+      sweat:   0,
+      teeth:   0,
+      tailGlow:0,
+      irisL:   "#0d9488",
+      irisR:   "#0d9488",
+    },
+    happy: {
+      mouth:   "M131 157 Q137 165 140 162 Q143 165 149 157",
+      browL:   "M114 120 Q123 115 130 119",
+      browR:   "M150 119 Q157 115 166 120",
+      blush:   0.6,
+      burst:   0,
+      sweat:   0,
+      teeth:   0,
+      tailGlow:0.4,
+      irisL:   "#0d9488",
+      irisR:   "#0d9488",
+    },
+    excited: {
+      mouth:   "M131 156 Q137 167 140 164 Q143 167 149 156",
+      browL:   "M113 119 Q123 113 131 118",
+      browR:   "M149 118 Q157 113 167 119",
+      blush:   0.8,
+      burst:   1,
+      sweat:   0,
+      teeth:   0,
+      tailGlow:0.8,
+      irisL:   "#14b8a6",
+      irisR:   "#14b8a6",
+    },
+    sad: {
+      mouth:   "M133 163 Q137 158 140 160 Q143 158 147 163",
+      browL:   "M114 125 Q121 121 128 125",
+      browR:   "M152 125 Q159 121 166 125",
+      blush:   0,
+      burst:   0,
+      sweat:   0.9,
+      teeth:   0,
+      tailGlow:0,
+      irisL:   "#0d9488",
+      irisR:   "#0d9488",
+    },
+    thinking: {
+      mouth:   "M134 159 Q138 161 140 160 Q143 161 146 159",
+      browL:   "M114 121 Q121 118 128 122",
+      browR:   "M152 119 Q159 116 166 121",
+      blush:   0,
+      burst:   0,
+      sweat:   0,
+      teeth:   0,
+      tailGlow:0,
+      irisL:   "#0d9488",
+      irisR:   "#0d9488",
+    },
+    surprised: {
+      mouth:   "M135 158 Q140 168 140 168 Q140 168 145 158",
+      browL:   "M112 119 Q122 112 130 117",
+      browR:   "M150 117 Q158 112 168 119",
+      blush:   0.3,
+      burst:   0,
+      sweat:   0,
+      teeth:   0,
+      tailGlow:0.3,
+      irisL:   "#14b8a6",
+      irisR:   "#14b8a6",
+    },
+  };
+
+  let vexCurrentExpr = 'neutral';
+  let vexExprTimeout = null;
+
+  function setVexExpression(name, durationMs) {
+    const expr = VEX_EXPRESSIONS[name] || VEX_EXPRESSIONS.neutral;
+    if (vexExprTimeout) clearTimeout(vexExprTimeout);
+
+    // Apply mouth
+    const mouth = document.getElementById('vex-mouth');
+    if (mouth) mouth.setAttribute('d', expr.mouth);
+    // Brows
+    const browL = document.getElementById('vex-brow-l');
+    const browR = document.getElementById('vex-brow-r');
+    if (browL) browL.setAttribute('d', expr.browL);
+    if (browR) browR.setAttribute('d', expr.browR);
+    // Blush
+    const blushL = document.getElementById('vex-blush-l');
+    const blushR = document.getElementById('vex-blush-r');
+    if (blushL) blushL.setAttribute('opacity', expr.blush);
+    if (blushR) blushR.setAttribute('opacity', expr.blush);
+    // Star burst
+    const burst = document.getElementById('vex-burst');
+    if (burst) burst.setAttribute('opacity', expr.burst);
+    // Sweat
+    const sweat = document.getElementById('vex-sweat');
+    if (sweat) sweat.setAttribute('opacity', expr.sweat);
+    // Teeth
+    const teeth = document.getElementById('vex-teeth');
+    if (teeth) teeth.setAttribute('opacity', expr.teeth);
+    // Tail glow
+    const tailGlow = document.getElementById('vex-tail-glow');
+    if (tailGlow) tailGlow.setAttribute('fill', `rgba(167,139,250,${expr.tailGlow})`);
+    // Iris color
+    const irisL = document.getElementById('vex-iris-l');
+    const irisR = document.getElementById('vex-iris-r');
+    if (irisL) irisL.setAttribute('fill', expr.irisL);
+    if (irisR) irisR.setAttribute('fill', expr.irisR);
+
+    vexCurrentExpr = name;
+    if (durationMs) {
+      vexExprTimeout = setTimeout(() => setVexExpression('neutral'), durationMs);
+    }
+  }
+  window.setVexExpression = setVexExpression;
+
+  function startMouthAnim() {
+    const mouth = document.getElementById('vex-mouth');
+    if (!mouth) return;
+
+    let frame = 0;
+    vexMouthInterval = setInterval(() => {
+      mouth.setAttribute('d', MOUTH_SHAPES[frame % MOUTH_SHAPES.length]);
+      frame++;
+    }, 120);
+  }
+
+  function stopMouthAnim() {
+    const mouth = document.getElementById('vex-mouth');
+    if (vexMouthInterval) { clearInterval(vexMouthInterval); vexMouthInterval = null; }
+    // Restore to current expression's closed mouth
+    const expr = VEX_EXPRESSIONS[vexCurrentExpr] || VEX_EXPRESSIONS.neutral;
+    if (mouth) mouth.setAttribute('d', expr.mouth);
+  }
+
+  const vexLines = {
+    correct:  ["Benar! Kamu luar biasa! 🚀", "Yes! Kamu makin jago nih! ⭐", "Mantap! Terus semangat! 💪", "Woohoo! Jawaban tepat! 🎉"],
+    wrong:    ["Ups, hampir! Coba lagi ya! 😊", "Jangan menyerah, Explorer! 💫", "Salah dikit, tapi kamu bisa! 🌟", "Tetap semangat! Kamu pasti bisa! 🚀"],
+    start:    ["Ayo mulai belajar! 🌌", "Siap menjelajah? Let's go! 🚀", "Kamu bisa, Explorer! 💪", "Semangat! Misi dimulai! ⭐"],
+    finish:   ["Lesson selesai! Kamu keren! 🎉", "Misi sukses, Explorer! 🚀", "Luar biasa! Kamu makin pintar! 🌟", "Yeay! Kamu hebat! 💫"],
+    welcome:  ["Halo! Siap belajar hari ini? 🌌", "Selamat datang, Explorer! 🚀", "Ayo kita jelajahi bahasa Inggris! ⭐"],
+    unlock:   ["Lesson baru terbuka! 🔓✨", "Kamu makin maju, Explorer! 🚀", "Bagus! Lanjut ke level berikutnya! 💪"],
+    daily:    ["Target harian tercapai! 🎯🎉", "Kamu luar biasa! Daily goal done! ⭐", "Yeay! 3 lesson hari ini selesai! 🚀"],
+    review:   ["Yuk review soal yang kemarin salah! 🔁", "Latihan lagi biar makin jago! 💪", "Review mode ON! Kamu pasti bisa! ⭐"],
+  };
+
+  // Map speak type → expression
+  const vexSpeakExpr = {
+    correct:  'excited',
+    wrong:    'sad',
+    start:    'thinking',
+    finish:   'excited',
+    welcome:  'happy',
+    unlock:   'surprised',
+    daily:    'excited',
+    review:   'thinking',
+  };
+
+  function vexSpeak(type) {
+    const lines = vexLines[type] || vexLines.welcome;
+    const text = lines[Math.floor(Math.random() * lines.length)];
+    const bubble = document.getElementById('vex-bubble');
+    const textEl = document.getElementById('vex-bubble-text');
+    const cursor = document.getElementById('vex-cursor');
+
+    // Clear any existing
+    if (vexSpeakTimeout) clearTimeout(vexSpeakTimeout);
+    if (vexStreamInterval) clearInterval(vexStreamInterval);
+    stopMouthAnim();
+
+    // Set expression
+    const exprName = vexSpeakExpr[type] || 'happy';
+    setVexExpression(exprName);
+
+    textEl.textContent = '';
+    cursor.style.display = 'inline-block';
+    bubble.classList.add('show');
+
+    // Start mouth & tail animation
+    startMouthAnim();
+
+    // Stream text
+    let i = 0;
+    vexStreamInterval = setInterval(() => {
+      textEl.textContent = text.slice(0, i + 1);
+      i++;
+      if (i >= text.length) {
+        clearInterval(vexStreamInterval);
+        cursor.style.display = 'none';
+        stopMouthAnim();
+        // Return to neutral after 3.5s hide
+        vexSpeakTimeout = setTimeout(() => {
+          bubble.classList.remove('show');
+          setVexExpression('neutral');
+        }, 3500);
+      }
+    }, 30);
+  }
+  window.vexSpeak = vexSpeak;
+
+  /* ── Enter key support ── */
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('form-login').style.display !== 'none') handleLogin();
+    else handleRegister();
+  });
+</script>
+</body>
+</html>
